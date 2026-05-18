@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chat — Graphene</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <style>
+    .app { display: flex; min-height: 100vh; }
+    .sidebar { width: var(--sidebar-width); flex-shrink: 0; background: var(--bg-elevated); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 20; }
+    .sidebar-header { padding: var(--space-4); display: flex; align-items: center; gap: var(--space-3); border-bottom: 1px solid var(--border-subtle); }
+    .sidebar-header .wordmark { font-size: var(--text-base); font-weight: 600; letter-spacing: var(--tracking-tight); color: var(--fg); }
+    .workspace-switcher { margin: var(--space-3) var(--space-3) 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: background var(--duration-fast) var(--ease-out); }
+    .workspace-switcher:hover { background: var(--surface); }
+    .ws-info { display: flex; align-items: center; gap: var(--space-2); }
+    .ws-avatar { width: 24px; height: 24px; border-radius: var(--radius-sm); background: var(--accent-subtle); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: var(--text-xs); font-weight: 600; }
+    .ws-name { font-size: var(--text-sm); font-weight: 500; color: var(--fg); }
+    .ws-chevron { color: var(--fg-muted); font-size: 10px; }
+    .sidebar-nav { flex: 1; padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-1); overflow-y: auto; }
+    .nav-section { font-size: var(--text-xs); font-weight: 500; color: var(--fg-muted); letter-spacing: var(--tracking-wider); text-transform: uppercase; padding: var(--space-4) var(--space-3) var(--space-2); }
+    .nav-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); cursor: pointer; font-size: var(--text-sm); color: var(--fg-secondary); transition: all var(--duration-fast) var(--ease-out); text-decoration: none; border: none; background: none; width: 100%; text-align: left; }
+    .nav-item:hover { background: var(--surface); color: var(--fg); text-decoration: none; }
+    .nav-item.active { background: var(--accent-subtle); color: var(--accent); }
+    .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.7; }
+    .nav-item.active svg { opacity: 1; }
+    .nav-item .count { margin-left: auto; font-size: var(--text-xs); color: var(--fg-muted); font-family: var(--font-mono); }
+    .nav-item.active .count { color: var(--accent-muted); }
+    .sidebar-footer { padding: var(--space-3); border-top: 1px solid var(--border-subtle); }
+    .user-menu { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); cursor: pointer; transition: background var(--duration-fast) var(--ease-out); }
+    .user-menu:hover { background: var(--surface); }
+    .user-avatar { width: 28px; height: 28px; border-radius: var(--radius-full); background: var(--surface-active); color: var(--fg-secondary); display: flex; align-items: center; justify-content: center; font-size: var(--text-xs); font-weight: 600; }
+    .user-info { flex: 1; min-width: 0; }
+    .user-name { font-size: var(--text-sm); font-weight: 500; color: var(--fg); }
+    .user-role { font-size: var(--text-xs); color: var(--fg-muted); }
+    .main { flex: 1; margin-left: var(--sidebar-width); display: flex; flex-direction: column; min-height: 100vh; }
+
+    /* Chat layout — no topbar, full height */
+    .chat-app { display: flex; flex: 1; overflow: hidden; }
+
+    /* Conversations sidebar */
+    .conv-sidebar {
+      width: 280px; flex-shrink: 0; background: var(--bg-elevated);
+      border-right: 1px solid var(--border); display: flex; flex-direction: column;
+    }
+    .conv-sidebar-header {
+      padding: var(--space-4); display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .conv-sidebar-header h3 { font-size: var(--text-sm); font-weight: 600; color: var(--fg-secondary); letter-spacing: var(--tracking-wide); text-transform: uppercase; }
+    .conv-search {
+      padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-subtle);
+    }
+    .conv-search-input {
+      width: 100%; height: 32px; padding: 0 var(--space-3);
+      font-size: var(--text-sm); color: var(--fg); background: var(--bg);
+      border: 1px solid var(--border); border-radius: var(--radius-md); outline: none;
+    }
+    .conv-search-input::placeholder { color: var(--fg-muted); }
+    .conv-search-input:focus { border-color: var(--border-focus); }
+    .conv-list { flex: 1; overflow-y: auto; padding: var(--space-2); }
+    .conv-item {
+      padding: var(--space-3); border-radius: var(--radius-md); cursor: pointer;
+      transition: background var(--duration-fast) var(--ease-out); margin-bottom: 2px;
+    }
+    .conv-item:hover { background: var(--surface); }
+    .conv-item.active { background: var(--accent-subtle); }
+    .conv-item-title { font-size: var(--text-sm); font-weight: 500; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .conv-item.active .conv-item-title { color: var(--accent); }
+    .conv-item-preview { font-size: var(--text-xs); color: var(--fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .conv-item-time { font-size: 10px; color: var(--fg-muted); margin-top: 4px; font-family: var(--font-mono); }
+    .conv-item-actions { display: none; position: absolute; right: var(--space-2); top: 50%; transform: translateY(-50%); }
+    .conv-item { position: relative; }
+    .conv-item:hover .conv-item-actions { display: flex; gap: 2px; }
+    .conv-action-btn { width: 22px; height: 22px; border-radius: var(--radius-sm); border: none; background: var(--surface); color: var(--fg-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .conv-action-btn:hover { color: var(--fg); background: var(--surface-hover); }
+
+    /* Chat main */
+    .chat-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+    /* Chat topbar */
+    .chat-topbar {
+      height: var(--topbar-height); flex-shrink: 0; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 var(--space-6); border-bottom: 1px solid var(--border); background: var(--bg);
+    }
+    .chat-topbar-left { display: flex; align-items: center; gap: var(--space-3); }
+    .chat-topbar-title { font-size: var(--text-base); font-weight: 600; letter-spacing: var(--tracking-tight); }
+    .chat-topbar-right { display: flex; align-items: center; gap: var(--space-3); }
+    .status-indicator { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); color: var(--fg-muted); }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .status-dot.healthy { background: var(--success); }
+
+    /* Messages area */
+    .messages-area { flex: 1; overflow-y: auto; padding: var(--space-6) var(--space-8); max-width: 800px; margin: 0 auto; width: 100%; }
+
+    .message { display: flex; gap: var(--space-4); margin-bottom: var(--space-6); }
+    .msg-avatar {
+      width: 32px; height: 32px; border-radius: var(--radius-full); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: var(--text-xs); font-weight: 600;
+    }
+    .msg-avatar.user { background: var(--surface-active); color: var(--fg-secondary); }
+    .msg-avatar.assistant { background: var(--accent-subtle); color: var(--accent); }
+    .msg-content { flex: 1; min-width: 0; }
+    .msg-sender { font-size: var(--text-xs); font-weight: 600; color: var(--fg-secondary); margin-bottom: var(--space-1); }
+    .msg-sender.assistant { color: var(--accent); }
+    .msg-body { font-size: var(--text-sm); color: var(--fg); line-height: var(--leading-relaxed); }
+    .msg-body p { margin-bottom: var(--space-3); }
+    .msg-body p:last-child { margin-bottom: 0; }
+    .msg-body strong { font-weight: 600; color: var(--fg); }
+    .msg-body code { font-family: var(--font-mono); font-size: var(--text-xs); background: var(--surface); padding: 2px 6px; border-radius: var(--radius-sm); color: var(--accent); }
+    .msg-body ul, .msg-body ol { padding-left: var(--space-5); margin-bottom: var(--space-3); }
+    .msg-body li { margin-bottom: var(--space-1); }
+
+    /* Source pills */
+    .source-pills { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+    .source-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 10px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-full); font-size: 11px; color: var(--fg-muted);
+      cursor: pointer; transition: all var(--duration-fast) var(--ease-out);
+    }
+    .source-pill:hover { border-color: var(--border-strong); color: var(--fg-secondary); }
+    .source-pill svg { width: 10px; height: 10px; opacity: 0.5; }
+
+    /* Loading/thinking */
+    .thinking-indicator { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) 0; }
+    .thinking-dots { display: flex; gap: 4px; }
+    .thinking-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-muted); animation: think 1.4s infinite; }
+    .thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes think { 0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1); } }
+    .thinking-text { font-size: var(--text-sm); color: var(--fg-muted); font-style: italic; }
+
+    /* Composer */
+    .composer-area { padding: var(--space-4) var(--space-8) var(--space-6); max-width: 800px; margin: 0 auto; width: 100%; }
+    .composer {
+      background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-xl);
+      overflow: hidden; transition: border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+    }
+    .composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px oklch(68% 0.15 300 / 0.15); }
+    .composer-input {
+      width: 100%; min-height: 52px; max-height: 160px; padding: var(--space-4) var(--space-5);
+      font-family: var(--font-sans); font-size: var(--text-sm); color: var(--fg);
+      background: transparent; border: none; outline: none; resize: none;
+    }
+    .composer-input::placeholder { color: var(--fg-muted); }
+    .composer-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: var(--space-2) var(--space-3); border-top: 1px solid var(--border-subtle);
+    }
+    .composer-left { display: flex; align-items: center; gap: var(--space-1); }
+    .composer-btn {
+      width: 32px; height: 32px; border-radius: var(--radius-md); border: none;
+      background: transparent; color: var(--fg-muted); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all var(--duration-fast) var(--ease-out);
+    }
+    .composer-btn:hover { background: var(--surface); color: var(--fg); }
+    .composer-right { display: flex; align-items: center; gap: var(--space-2); }
+    .model-indicator { font-size: 11px; color: var(--fg-muted); font-family: var(--font-mono); padding: 2px 8px; background: var(--surface); border-radius: var(--radius-sm); }
+    .send-btn {
+      width: 32px; height: 32px; border-radius: var(--radius-md); border: none;
+      background: var(--accent); color: var(--fg-on-accent); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background var(--duration-fast) var(--ease-out);
+    }
+    .send-btn:hover { background: var(--accent-hover); }
+    .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .user-dropdown { position: absolute; bottom: 60px; left: var(--space-3); right: var(--space-3); background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: var(--space-1); display: none; z-index: 30; }
+    .user-dropdown.open { display: block; }
+
+    /* Rename modal */
+    .modal-overlay { position: fixed; inset: 0; z-index: 100; background: var(--overlay); display: none; align-items: center; justify-content: center; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-xl); width: 100%; max-width: 420px; display: flex; flex-direction: column; overflow: hidden; }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; padding: var(--space-5); border-bottom: 1px solid var(--border); }
+    .modal-header h3 { font-size: var(--text-lg); font-weight: 600; }
+    .modal-body { padding: var(--space-5); }
+    .modal-footer { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-top: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <nav class="sidebar">
+      <div class="sidebar-header">
+        <svg width="32" height="22" viewBox="0 0 42 28" fill="none"><defs><linearGradient id="gS6" x1="0" y1="0" x2="42" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#8b95a7"/><stop offset="100%" stop-color="#5a6375"/></linearGradient><linearGradient id="gA6" x1="2" y1="2" x2="40" y2="26" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#7c6bc4"/></linearGradient></defs><polygon points="6,1 12.06,4.5 12.06,11.5 6,15 -0.06,11.5 -0.06,4.5" stroke="url(#gS6)" stroke-width="1.2" stroke-linejoin="round" fill="#6b7484" fill-opacity="0.12"/><polygon points="18,1 24.06,4.5 24.06,11.5 18,15 11.94,11.5 11.94,4.5" stroke="url(#gA6)" stroke-width="1.4" stroke-linejoin="round" fill="#8b7cc4" fill-opacity="0.10"/><polygon points="30,1 36.06,4.5 36.06,11.5 30,15 23.94,11.5 23.94,4.5" stroke="url(#gS6)" stroke-width="1.2" stroke-linejoin="round" fill="#6b7484" fill-opacity="0.12"/><polygon points="12,12 18.06,15.5 18.06,22.5 12,26 5.94,22.5 5.94,15.5" stroke="url(#gS6)" stroke-width="1.2" stroke-linejoin="round" fill="#6b7484" fill-opacity="0.12"/><polygon points="24,12 30.06,15.5 30.06,22.5 24,26 17.94,22.5 17.94,15.5" stroke="url(#gS6)" stroke-width="1.2" stroke-linejoin="round" fill="#6b7484" fill-opacity="0.12"/></svg>
+        <span class="wordmark">Graphene</span>
+      </div>
+      <div class="workspace-switcher">
+        <div class="ws-info"><div class="ws-avatar">A</div><span class="ws-name">Acme Corp</span></div>
+        <span class="ws-chevron">&#8964;</span>
+      </div>
+      <div class="sidebar-nav">
+        <a class="nav-item" href="dashboard.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="1.5" width="5" height="5" rx="1"/><rect x="9.5" y="1.5" width="5" height="5" rx="1"/><rect x="1.5" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/></svg>Dashboard</a>
+        <a class="nav-item" href="documents.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l4 4v8a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"/><path d="M10 2v4h4"/></svg>Documents<span class="count">24</span></a>
+        <a class="nav-item" href="search.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>Search</a>
+        <a class="nav-item active" href="chat.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12a1 1 0 011 1v7a1 1 0 01-1 1H5l-3 3V4a1 1 0 011-1z"/></svg>Chat<span class="count">7</span></a>
+        <div class="nav-section">Account</div>
+        <a class="nav-item" href="profile.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 2.7-5 6-5s6 2 6 5"/></svg>Profile</a>
+        <a class="nav-item" href="admin.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.05 3.05l1.41 1.41M11.54 11.54l1.41 1.41M3.05 12.95l1.41-1.41M11.54 4.46l1.41-1.41"/></svg>Admin</a>
+      </div>
+      <div class="sidebar-footer">
+        <div class="user-menu" onclick="toggleUserDropdown()">
+          <div class="user-avatar">TB</div>
+          <div class="user-info"><div class="user-name">Thomas B.</div><div class="user-role">Admin</div></div>
+          <span class="ws-chevron" style="color:var(--fg-muted)">&#8964;</span>
+        </div>
+        <div class="user-dropdown" id="user-dropdown">
+          <button class="dropdown-item" onclick="window.location='profile.html'">Profile &amp; Settings</button>
+          <div class="dropdown-sep"></div>
+          <button class="dropdown-item danger" onclick="window.location='login.html'">Sign out</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="main">
+      <div class="chat-app">
+        <!-- Conversations sidebar -->
+        <aside class="conv-sidebar">
+          <div class="conv-sidebar-header">
+            <h3>Conversations</h3>
+            <button class="btn btn-primary btn-sm" onclick="newConversation()">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M3 8h10"/></svg>
+              New
+            </button>
+          </div>
+          <div class="conv-search">
+            <input class="conv-search-input" type="text" placeholder="Search conversations&#8230;" />
+          </div>
+          <div class="conv-list">
+            <div class="conv-item active" onclick="selectConv(this)">
+              <div class="conv-item-title">Summarize vendor security gaps</div>
+              <div class="conv-item-preview">Found 3 critical gaps in the vendor assessment&#8230;</div>
+              <div class="conv-item-time">2h ago</div>
+            </div>
+            <div class="conv-item" onclick="selectConv(this)">
+              <div class="conv-item-title">Find contradictions in contract drafts</div>
+              <div class="conv-item-preview">The liability cap in Section 8.2 conflicts with&#8230;</div>
+              <div class="conv-item-time">1d ago</div>
+            </div>
+            <div class="conv-item" onclick="selectConv(this)">
+              <div class="conv-item-title">Extract customer onboarding risks</div>
+              <div class="conv-item-preview">Identified 5 risk factors from the interview batch&#8230;</div>
+              <div class="conv-item-time">2d ago</div>
+            </div>
+            <div class="conv-item" onclick="selectConv(this)">
+              <div class="conv-item-title">Compare AI policy versions</div>
+              <div class="conv-item-preview">Version 2.3 adds explicit rules around model fine-tuning&#8230;</div>
+              <div class="conv-item-time">3d ago</div>
+            </div>
+            <div class="conv-item" onclick="selectConv(this)">
+              <div class="conv-item-title">Data processing compliance check</div>
+              <div class="conv-item-preview">The addendum requires annual renewal and updated risk&#8230;</div>
+              <div class="conv-item-time">5d ago</div>
+            </div>
+            <div class="conv-item" onclick="selectConv(this)">
+              <div class="conv-item-title">Review support escalation patterns</div>
+              <div class="conv-item-preview">Three recurring themes in escalation data: response time&#8230;</div>
+              <div class="conv-item-time">1w ago</div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Chat main -->
+        <div class="chat-main">
+          <div class="chat-topbar">
+            <div class="chat-topbar-left">
+              <h2 class="chat-topbar-title">Summarize vendor security gaps</h2>
+            </div>
+            <div class="chat-topbar-right">
+              <div class="status-indicator"><span class="status-dot healthy"></span>Assistant available</div>
+              <button class="btn btn-ghost btn-sm" onclick="openRenameModal()">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11.5 2.5l2 2L5 13H3v-2L11.5 2.5z"/></svg>
+              </button>
+              <button class="btn btn-ghost btn-sm" onclick="openDeleteConvModal()">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M5 4V3a1 1 0 011-1h4a1 1 0 011 1v1M6 7v5M10 7v5M3 4l1 9a2 2 0 002 2h4a2 2 0 002-2l1-9"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Messages -->
+          <div class="messages-area" id="messages">
+            <div class="message">
+              <div class="msg-avatar user">TB</div>
+              <div class="msg-content">
+                <div class="msg-sender">Thomas B.</div>
+                <div class="msg-body">
+                  <p>What are the main security gaps in our vendor assessments? Focus on the most recent batch.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="message">
+              <div class="msg-avatar assistant">G</div>
+              <div class="msg-content">
+                <div class="msg-sender assistant">Graphene</div>
+                <div class="msg-body">
+                  <p>I reviewed the <strong>Vendor Security Assessment.pdf</strong> and related documents. Here are the three most critical gaps:</p>
+                  <ol>
+                    <li><strong>Missing SOC 2 control evidence</strong> &mdash; CloudSync Inc. failed to provide documentation for controls CC6.1 (Logical Access) and CC6.7 (Data Transmission) during the current review cycle. Without this evidence, we cannot verify that their access management and data encryption practices meet our baseline requirements.</li>
+                    <li><strong>No contractual penalties for incident response SLA breaches</strong> &mdash; The vendor commits to a 4-hour acknowledgment window, but the contract includes no financial or operational penalties if they miss it. This leaves us without leverage in a real incident.</li>
+                    <li><strong>90-day renewal review window is too narrow</strong> &mdash; The contract allows either party to terminate during a 90-day review period, but our internal procurement process requires at least 120 days for a competitive re-evaluation. If we miss the window, we're locked in for another year.</li>
+                  </ol>
+                  <p>The overall risk rating is <strong>MEDIUM-HIGH</strong>. I'd recommend engaging CloudSync's security team for a follow-up within 30 days, specifically requesting the missing control evidence.</p>
+                </div>
+                <div class="source-pills">
+                  <span class="source-pill"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l4 4v8a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"/></svg>Vendor Security Assessment.pdf</span>
+                  <span class="source-pill"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l4 4v8a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"/></svg>Enterprise Contract Draft.pdf</span>
+                  <span class="source-pill"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l4 4v8a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"/></svg>Data Processing Addendum.pdf</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="message">
+              <div class="msg-avatar user">TB</div>
+              <div class="msg-content">
+                <div class="msg-sender">Thomas B.</div>
+                <div class="msg-body">
+                  <p>Can you dig deeper into the incident response gap? What does our contract actually say vs what the vendor committed to?</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="message">
+              <div class="msg-avatar assistant">G</div>
+              <div class="msg-content">
+                <div class="msg-sender assistant">Graphene</div>
+                <div class="msg-body">
+                  <p>Here's the comparison between our internal requirements and the vendor's commitment:</p>
+                  <p><strong>Our contract (Enterprise Contract Draft.pdf, Section 9.3):</strong></p>
+                  <ul>
+                    <li>Incident acknowledgment within <strong>2 hours</strong></li>
+                    <li>Root cause analysis within <strong>24 hours</strong></li>
+                    <li>Remediation plan within <strong>48 hours</strong></li>
+                    <li>Financial penalty of <strong>5% of monthly fees</strong> per missed SLA milestone</li>
+                  </ul>
+                  <p><strong>Vendor commitment (Vendor Security Assessment.pdf, p.8):</strong></p>
+                  <ul>
+                    <li>Incident acknowledgment within <strong>4 hours</strong> (2x slower)</li>
+                    <li>Root cause analysis within <strong>72 hours</strong> (3x slower)</li>
+                    <li>No remediation timeline commitment</li>
+                    <li><strong>No financial penalties</strong></li>
+                  </ul>
+                  <p>The gap is significant. The vendor's response timeline is 2&ndash;3x slower than our requirement, and without penalties, there's no contractual enforcement mechanism. I'd suggest adding an addendum that aligns the SLA to our standard and introduces graduated penalties.</p>
+                </div>
+                <div class="source-pills">
+                  <span class="source-pill"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l4 4v8a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"/></svg>Vendor Security Assessment.pdf</span>
+                  <span class="source-pill"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l4 4v8a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"/></svg>Enterprise Contract Draft.pdf</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Thinking indicator -->
+            <div class="message">
+              <div class="msg-avatar user">TB</div>
+              <div class="msg-content">
+                <div class="msg-sender">Thomas B.</div>
+                <div class="msg-body">
+                  <p>Draft a brief summary email I can send to the vendor's security team requesting the missing evidence.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="message">
+              <div class="msg-avatar assistant">G</div>
+              <div class="msg-content">
+                <div class="msg-sender assistant">Graphene</div>
+                <div class="thinking-indicator">
+                  <div class="thinking-dots"><span></span><span></span><span></span></div>
+                  <span class="thinking-text">Searching documents and drafting&#8230;</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Composer -->
+          <div class="composer-area">
+            <div class="composer">
+              <textarea class="composer-input" placeholder="Ask Graphene about your indexed documents&#8230;" rows="2" id="composer-input"></textarea>
+              <div class="composer-footer">
+                <div class="composer-left">
+                  <button class="composer-btn" title="Attach document reference">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 8.5l-5.5 5.5a4 4 0 01-5.5-5.5L9.5 2a2.5 2.5 0 013.5 3.5L6.5 12a1 1 0 01-1.5-1.5L11.5 4"/></svg>
+                  </button>
+                  <button class="composer-btn" title="Reference document">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l4 4v8a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"/><path d="M10 2v4h4"/></svg>
+                  </button>
+                </div>
+                <div class="composer-right">
+                  <span class="model-indicator">graphene-v2</span>
+                  <button class="send-btn" title="Send message">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8h12M9 3l5 5-5 5"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename modal -->
+  <div class="modal-overlay" id="rename-modal" onclick="if(event.target===this)closeRenameModal()">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Rename conversation</h3>
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="closeRenameModal()"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="input-wrap">
+          <label>Conversation name</label>
+          <input class="input" type="text" value="Summarize vendor security gaps" id="rename-input" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeRenameModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="closeRenameModal()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete conversation modal -->
+  <div class="modal-overlay" id="delete-conv-modal" onclick="if(event.target===this)closeDeleteConvModal()">
+    <div class="modal" style="max-width:420px">
+      <div class="modal-header">
+        <h3 style="color:var(--danger)">Delete conversation</h3>
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="closeDeleteConvModal()"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:var(--text-sm);color:var(--fg-secondary);line-height:var(--leading-relaxed)">
+          Are you sure you want to delete <strong style="color:var(--fg)">&ldquo;Summarize vendor security gaps&rdquo;</strong>? This will permanently remove all 5 messages in this conversation. This action cannot be undone.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeDeleteConvModal()">Cancel</button>
+        <button class="btn btn-danger" onclick="closeDeleteConvModal()">Delete conversation</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleUserDropdown() { document.getElementById('user-dropdown').classList.toggle('open'); }
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.user-menu') && !e.target.closest('.user-dropdown')) document.getElementById('user-dropdown').classList.remove('open');
+    });
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') { document.getElementById('user-dropdown').classList.remove('open'); closeRenameModal(); closeDeleteConvModal(); }
+    });
+
+    function selectConv(el) {
+      document.querySelectorAll('.conv-item').forEach(function(c) { c.classList.remove('active'); });
+      el.classList.add('active');
+    }
+    function newConversation() {
+      // Deactivate all conversations
+      document.querySelectorAll('.conv-item').forEach(function(c) { c.classList.remove('active'); });
+
+      // Create new conversation item at top of list
+      var convList = document.querySelector('.conv-list');
+      var newConv = document.createElement('div');
+      newConv.className = 'conv-item active';
+      newConv.onclick = function() { selectConv(this); };
+      newConv.innerHTML = '<div class="conv-item-title">New conversation</div><div class="conv-item-preview">Start typing to begin&#8230;</div><div class="conv-item-time">Just now</div>';
+      convList.insertBefore(newConv, convList.firstChild);
+
+      // Update topbar title
+      document.querySelector('.chat-topbar-title').textContent = 'New conversation';
+
+      // Clear messages and show empty state
+      var messagesArea = document.getElementById('messages');
+      messagesArea.innerHTML = '<div class="chat-empty-state" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;padding:var(--space-8)"><div style="width:56px;height:56px;border-radius:var(--radius-lg);background:var(--accent-subtle);color:var(--accent);display:flex;align-items:center;justify-content:center;margin-bottom:var(--space-5)"><svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12a1 1 0 011 1v7a1 1 0 01-1 1H5l-3 3V4a1 1 0 011-1z"/></svg></div><h3 style="font-size:var(--text-lg);font-weight:600;color:var(--fg);margin-bottom:var(--space-2)">Ask Graphene</h3><p style="font-size:var(--text-sm);color:var(--fg-muted);max-width:360px;line-height:var(--leading-relaxed)">Start a conversation grounded in your indexed documents. Ask a question or describe what you need.</p></div>';
+
+      // Focus the composer input
+      var composer = document.getElementById('composer-input');
+      composer.value = '';
+      composer.style.height = 'auto';
+      composer.focus();
+    }
+    function openRenameModal() { document.getElementById('rename-modal').classList.add('open'); document.getElementById('rename-input').focus(); document.getElementById('rename-input').select(); }
+    function closeRenameModal() { document.getElementById('rename-modal').classList.remove('open'); }
+    function openDeleteConvModal() { document.getElementById('delete-conv-modal').classList.add('open'); }
+    function closeDeleteConvModal() { document.getElementById('delete-conv-modal').classList.remove('open'); }
+
+    // Auto-resize composer
+    var composer = document.getElementById('composer-input');
+    composer.addEventListener('input', function() {
+      this.style.height = 'auto';
+      this.style.height = Math.min(this.scrollHeight, 160) + 'px';
+    });
+
+    // Scroll to bottom
+    var messages = document.getElementById('messages');
+    messages.scrollTop = messages.scrollHeight;
+  </script>
+</body>
+</html>

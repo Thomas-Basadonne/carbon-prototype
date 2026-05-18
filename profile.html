@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Profile — Graphene</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <style>
+    .app { display: flex; min-height: 100vh; }
+    .sidebar { width: var(--sidebar-width); flex-shrink: 0; background: var(--bg-elevated); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 20; }
+    .sidebar-header { padding: var(--space-4); display: flex; align-items: center; gap: var(--space-3); border-bottom: 1px solid var(--border-subtle); }
+    .sidebar-header .wordmark { font-size: var(--text-base); font-weight: 600; letter-spacing: var(--tracking-tight); color: var(--fg); }
+    .workspace-switcher { margin: var(--space-3) var(--space-3) 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: background var(--duration-fast) var(--ease-out); }
+    .workspace-switcher:hover { background: var(--surface); }
+    .ws-info { display: flex; align-items: center; gap: var(--space-2); }
+    .ws-avatar { width: 24px; height: 24px; border-radius: var(--radius-sm); background: var(--accent-subtle); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: var(--text-xs); font-weight: 600; }
+    .ws-name { font-size: var(--text-sm); font-weight: 500; color: var(--fg); }
+    .ws-chevron { color: var(--fg-muted); font-size: 10px; }
+    .sidebar-nav { flex: 1; padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-1); overflow-y: auto; }
+    .nav-section { font-size: var(--text-xs); font-weight: 500; color: var(--fg-muted); letter-spacing: var(--tracking-wider); text-transform: uppercase; padding: var(--space-4) var(--space-3) var(--space-2); }
+    .nav-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); cursor: pointer; font-size: var(--text-sm); color: var(--fg-secondary); transition: all var(--duration-fast) var(--ease-out); text-decoration: none; border: none; background: none; width: 100%; text-align: left; }
+    .nav-item:hover { background: var(--surface); color: var(--fg); text-decoration: none; }
+    .nav-item.active { background: var(--accent-subtle); color: var(--accent); }
+    .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.7; }
+    .nav-item.active svg { opacity: 1; }
+    .nav-item .count { margin-left: auto; font-size: var(--text-xs); color: var(--fg-muted); font-family: var(--font-mono); }
+    .nav-item.active .count { color: var(--accent-muted); }
+    .sidebar-footer { padding: var(--space-3); border-top: 1px solid var(--border-subtle); }
+    .user-menu { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); cursor: pointer; transition: background var(--duration-fast) var(--ease-out); }
+    .user-menu:hover { background: var(--surface); }
+    .user-avatar { width: 28px; height: 28px; border-radius: var(--radius-full); background: var(--surface-active); color: var(--fg-secondary); display: flex; align-items: center; justify-content: center; font-size: var(--text-xs); font-weight: 600; }
+    .user-info { flex: 1; min-width: 0; }
+    .user-name { font-size: var(--text-sm); font-weight: 500; color: var(--fg); }
+    .user-role { font-size: var(--text-xs); color: var(--fg-muted); }
+    .main { flex: 1; margin-left: var(--sidebar-width); display: flex; flex-direction: column; min-height: 100vh; }
+    .topbar { height: var(--topbar-height); flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-6); border-bottom: 1px solid var(--border); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+    .topbar-left { display: flex; align-items: center; gap: var(--space-4); }
+    .topbar-title { font-size: var(--text-base); font-weight: 600; letter-spacing: var(--tracking-tight); }
+    .topbar-right { display: flex; align-items: center; gap: var(--space-3); }
+    .search-shortcut { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; font-size: var(--text-sm); color: var(--fg-muted); transition: all var(--duration-fast) var(--ease-out); min-width: 200px; }
+    .search-shortcut:hover { border-color: var(--border-strong); color: var(--fg-secondary); }
+    .search-shortcut svg { width: 14px; height: 14px; opacity: 0.5; }
+    .search-shortcut kbd { margin-left: auto; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-muted); background: var(--bg); border: 1px solid var(--border); border-radius: 3px; padding: 1px 5px; }
+    .status-indicator { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); color: var(--fg-muted); }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .status-dot.healthy { background: var(--success); }
+
+    .page { flex: 1; padding: var(--space-6) var(--space-8); }
+    .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-6); }
+    .page-header h1 { font-size: var(--text-2xl); font-weight: 600; letter-spacing: var(--tracking-tight); }
+    .page-header p { font-size: var(--text-sm); color: var(--fg-muted); margin-top: var(--space-1); }
+
+    .section { margin-bottom: var(--space-8); }
+    .section:last-child { margin-bottom: 0; }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-5); }
+    .section-header h2 { font-size: var(--text-lg); font-weight: 600; letter-spacing: var(--tracking-tight); }
+
+    /* Profile grid — matches dashboard-grid pattern */
+    .profile-grid { display: grid; grid-template-columns: 1fr 340px; gap: var(--space-6); }
+    .profile-main { display: flex; flex-direction: column; gap: var(--space-6); }
+    .profile-side { display: flex; flex-direction: column; gap: var(--space-6); }
+
+    /* Profile header inside panel */
+    .profile-header {
+      display: flex; align-items: center; gap: var(--space-4);
+      padding-bottom: var(--space-5); margin-bottom: var(--space-5);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .avatar-lg {
+      width: 48px; height: 48px; border-radius: var(--radius-full);
+      background: var(--accent-subtle); color: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-size: var(--text-lg); font-weight: 600; flex-shrink: 0;
+    }
+    .profile-meta h3 { font-size: var(--text-base); font-weight: 600; color: var(--fg); }
+    .profile-meta p { font-size: var(--text-xs); color: var(--fg-muted); margin-top: 2px; }
+
+    /* Form fields */
+    .fields-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3) var(--space-4); }
+    .field { display: flex; flex-direction: column; gap: var(--space-1); }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: var(--text-xs); font-weight: 500; color: var(--fg-secondary); }
+    .field .input { height: 34px; font-size: var(--text-sm); }
+    .field .input:disabled { background: var(--surface); opacity: 0.5; cursor: not-allowed; border-color: var(--border-subtle); }
+    .field .input-hint { font-size: 11px; color: var(--fg-muted); margin-top: 1px; }
+
+    /* Settings rows */
+    .setting-row {
+      display: flex; align-items: center; justify-content: space-between; gap: var(--space-6);
+      padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border-subtle);
+    }
+    .setting-row:last-child { border-bottom: none; }
+    .setting-left { flex: 1; min-width: 0; }
+    .setting-title { font-size: var(--text-sm); font-weight: 500; color: var(--fg); }
+    .setting-desc { font-size: var(--text-xs); color: var(--fg-muted); margin-top: 2px; line-height: var(--leading-relaxed); }
+    .setting-control { flex-shrink: 0; }
+
+    /* Toggle switch */
+    .toggle {
+      width: 36px; height: 20px; border-radius: 10px; border: none;
+      background: var(--border-strong); cursor: pointer; position: relative;
+      transition: background var(--duration-fast) var(--ease-out); flex-shrink: 0;
+    }
+    .toggle::after {
+      content: ''; position: absolute; top: 2px; left: 2px;
+      width: 16px; height: 16px; border-radius: 50%; background: var(--fg-on-accent);
+      transition: transform var(--duration-fast) var(--ease-out);
+      box-shadow: 0 1px 3px oklch(0% 0 0 / 0.3);
+    }
+    .toggle.on { background: var(--accent); }
+    .toggle.on::after { transform: translateX(16px); }
+
+    /* Workspace meta rows */
+    .ws-meta-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: var(--space-3) var(--space-5);
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: var(--text-sm);
+    }
+    .ws-meta-row:last-child { border-bottom: none; }
+    .ws-meta-label { color: var(--fg-muted); }
+    .ws-meta-value { color: var(--fg); font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); }
+
+    /* Storage bar */
+    .storage-bar-wrap { padding: var(--space-3) var(--space-5) var(--space-4); border-bottom: 1px solid var(--border-subtle); }
+    .storage-bar-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
+    .storage-bar-header .label { font-size: var(--text-xs); color: var(--fg-muted); }
+    .storage-bar-header .value { font-size: var(--text-xs); font-family: var(--font-mono); color: var(--fg-secondary); }
+    .storage-bar { height: 6px; background: var(--surface-active); border-radius: 3px; overflow: hidden; }
+    .storage-bar-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.3s var(--ease-out); }
+
+    /* Danger zone — matches admin pattern */
+    .danger-zone { background: var(--bg-elevated); border: 1px solid oklch(35% 0.06 25); border-radius: var(--radius-lg); overflow: hidden; }
+    .danger-zone-header { padding: var(--space-4) var(--space-5); border-bottom: 1px solid oklch(30% 0.04 25); background: oklch(20% 0.03 25); }
+    .danger-zone-header h3 { font-size: var(--text-base); font-weight: 600; color: var(--danger); }
+    .danger-zone-header p { font-size: var(--text-xs); color: var(--fg-muted); margin-top: 2px; }
+    .danger-item { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border-subtle); }
+    .danger-item:last-child { border-bottom: none; }
+    .danger-item-info h4 { font-size: var(--text-sm); font-weight: 500; color: var(--fg); }
+    .danger-item-info p { font-size: var(--text-xs); color: var(--fg-muted); margin-top: 2px; }
+
+    /* Unsaved bar */
+    .unsaved-bar {
+      position: fixed; bottom: 0; left: var(--sidebar-width); right: 0;
+      background: var(--bg-elevated); border-top: 1px solid var(--border);
+      padding: var(--space-3) var(--space-6); display: none; align-items: center; justify-content: space-between;
+      z-index: 50;
+    }
+    .unsaved-bar.visible { display: flex; }
+    .unsaved-bar p { font-size: var(--text-sm); color: var(--fg-secondary); }
+
+    /* User dropdown + cmd palette — shared */
+    .user-dropdown { position: absolute; bottom: 60px; left: var(--space-3); right: var(--space-3); background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: var(--space-1); display: none; z-index: 30; }
+    .user-dropdown.open { display: block; }
+    .cmd-overlay { position: fixed; inset: 0; z-index: 200; background: var(--overlay); display: none; align-items: flex-start; justify-content: center; padding-top: 15vh; }
+    .cmd-overlay.open { display: flex; }
+    .cmd-palette { width: 520px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-xl); overflow: hidden; }
+    .cmd-input { width: 100%; padding: var(--space-4) var(--space-5); font-size: var(--text-lg); color: var(--fg); background: transparent; border: none; border-bottom: 1px solid var(--border); outline: none; }
+    .cmd-input::placeholder { color: var(--fg-muted); }
+    .cmd-results { max-height: 320px; overflow-y: auto; padding: var(--space-2); }
+    .cmd-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); cursor: pointer; font-size: var(--text-sm); color: var(--fg-secondary); }
+    .cmd-item:hover, .cmd-item.selected { background: var(--surface); color: var(--fg); }
+    .cmd-item svg { width: 14px; height: 14px; opacity: 0.5; }
+    .cmd-hint { padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border); font-size: var(--text-xs); color: var(--fg-muted); display: flex; gap: var(--space-4); }
+    .cmd-hint kbd { font-family: var(--font-mono); background: var(--surface); border: 1px solid var(--border); border-radius: 3px; padding: 0 4px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <nav class="sidebar">
+      <div class="sidebar-header">
+        <svg width="32" height="22" viewBox="0 0 42 28" fill="none"><defs><linearGradient id="gS7" x1="0" y1="0" x2="42" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#8b95a7"/><stop offset="100%" stop-color="#5a6375"/></linearGradient><linearGradient id="gA7" x1="2" y1="2" x2="40" y2="26" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#7c6bc4"/></linearGradient></defs><polygon points="6,1 12.06,4.5 12.06,11.5 6,15 -0.06,11.5 -0.06,4.5" stroke="url(#gS7)" stroke-width="1.2" stroke-linejoin="round" fill="#6b7484" fill-opacity="0.12"/><polygon points="18,1 24.06,4.5 24.06,11.5 18,15 11.94,11.5 11.94,4.5" stroke="url(#gA7)" stroke-width="1.4" stroke-linejoin="round" fill="#8b7cc4" fill-opacity="0.10"/><polygon points="30,1 36.06,4.5 36.06,11.5 30,15 23.94,11.5 23.94,4.5" stroke="url(#gS7)" stroke-width="1.2" stroke-linejoin="round" fill="#6b7484" fill-opacity="0.12"/><polygon points="12,12 18.06,15.5 18.06,22.5 12,26 5.94,22.5 5.94,15.5" stroke="url(#gS7)" stroke-width="1.2" stroke-linejoin="round" fill="#6b7484" fill-opacity="0.12"/><polygon points="24,12 30.06,15.5 30.06,22.5 24,26 17.94,22.5 17.94,15.5" stroke="url(#gS7)" stroke-width="1.2" stroke-linejoin="round" fill="#6b7484" fill-opacity="0.12"/></svg>
+        <span class="wordmark">Graphene</span>
+      </div>
+      <div class="workspace-switcher">
+        <div class="ws-info"><div class="ws-avatar">A</div><span class="ws-name">Acme Corp</span></div>
+        <span class="ws-chevron">&#8964;</span>
+      </div>
+      <div class="sidebar-nav">
+        <a class="nav-item" href="dashboard.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="1.5" width="5" height="5" rx="1"/><rect x="9.5" y="1.5" width="5" height="5" rx="1"/><rect x="1.5" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/></svg>Dashboard</a>
+        <a class="nav-item" href="documents.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l4 4v8a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"/><path d="M10 2v4h4"/></svg>Documents<span class="count">24</span></a>
+        <a class="nav-item" href="search.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>Search</a>
+        <a class="nav-item" href="chat.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12a1 1 0 011 1v7a1 1 0 01-1 1H5l-3 3V4a1 1 0 011-1z"/></svg>Chat<span class="count">7</span></a>
+        <div class="nav-section">Account</div>
+        <a class="nav-item active" href="profile.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 2.7-5 6-5s6 2 6 5"/></svg>Profile</a>
+        <a class="nav-item" href="admin.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.05 3.05l1.41 1.41M11.54 11.54l1.41 1.41M3.05 12.95l1.41-1.41M11.54 4.46l1.41-1.41"/></svg>Admin</a>
+      </div>
+      <div class="sidebar-footer">
+        <div class="user-menu" onclick="toggleUserDropdown()">
+          <div class="user-avatar">TB</div>
+          <div class="user-info"><div class="user-name">Thomas B.</div><div class="user-role">Admin</div></div>
+          <span class="ws-chevron" style="color:var(--fg-muted)">&#8964;</span>
+        </div>
+        <div class="user-dropdown" id="user-dropdown">
+          <button class="dropdown-item" onclick="window.location='profile.html'">Profile &amp; Settings</button>
+          <div class="dropdown-sep"></div>
+          <button class="dropdown-item danger" onclick="window.location='login.html'">Sign out</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left"><h2 class="topbar-title">Profile</h2></div>
+        <div class="topbar-right">
+          <div class="status-indicator"><span class="status-dot healthy"></span>Index healthy</div>
+          <div class="search-shortcut" onclick="openCmdPalette()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>Search&#8230;<kbd>&#8984;K</kbd></div>
+        </div>
+      </header>
+
+      <main class="page">
+        <div class="page-header">
+          <div>
+            <h1>Profile</h1>
+            <p>Manage your account, preferences, and workspace.</p>
+          </div>
+        </div>
+
+        <div class="profile-grid">
+          <!-- Left column -->
+          <div class="profile-main">
+            <!-- Account -->
+            <div class="panel">
+              <div class="panel-header">
+                <h2 style="font-size:var(--text-base);font-weight:600">Account</h2>
+              </div>
+              <div class="panel-body">
+                <div class="profile-header">
+                  <div class="avatar-lg">TB</div>
+                  <div class="profile-meta">
+                    <h3>Thomas Basadonne</h3>
+                    <p>thomas@acmecorp.com</p>
+                    <span class="badge badge-accent badge-dot" style="margin-top:var(--space-1)">Admin</span>
+                  </div>
+                </div>
+                <div class="fields-grid">
+                  <div class="field">
+                    <label>First name</label>
+                    <input class="input" type="text" value="Thomas" onchange="showUnsaved()" />
+                  </div>
+                  <div class="field">
+                    <label>Last name</label>
+                    <input class="input" type="text" value="Basadonne" onchange="showUnsaved()" />
+                  </div>
+                  <div class="field full">
+                    <label>Email</label>
+                    <input class="input" type="email" value="thomas@acmecorp.com" onchange="showUnsaved()" />
+                  </div>
+                  <div class="field">
+                    <label>Role</label>
+                    <input class="input" type="text" value="Admin" disabled />
+                    <span class="input-hint">Contact an owner to change roles</span>
+                  </div>
+                  <div class="field">
+                    <label>Workspace</label>
+                    <input class="input" type="text" value="Acme Corp" disabled />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Preferences -->
+            <div class="panel">
+              <div class="panel-header">
+                <h2 style="font-size:var(--text-base);font-weight:600">Preferences</h2>
+              </div>
+              <div class="setting-row">
+                <div class="setting-left">
+                  <div class="setting-title">Email notifications</div>
+                  <div class="setting-desc">Receive email when documents finish indexing or fail</div>
+                </div>
+                <div class="setting-control"><button class="toggle on" onclick="this.classList.toggle('on');showUnsaved()"></button></div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-left">
+                  <div class="setting-title">Chat notifications</div>
+                  <div class="setting-desc">Get notified when the assistant finishes a long-running response</div>
+                </div>
+                <div class="setting-control"><button class="toggle on" onclick="this.classList.toggle('on');showUnsaved()"></button></div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-left">
+                  <div class="setting-title">Weekly digest</div>
+                  <div class="setting-desc">Summary of workspace activity every Monday at 9:00 AM</div>
+                </div>
+                <div class="setting-control"><button class="toggle" onclick="this.classList.toggle('on');showUnsaved()"></button></div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-left">
+                  <div class="setting-title">Default search: indexed only</div>
+                  <div class="setting-desc">Exclude processing and failed documents from search results</div>
+                </div>
+                <div class="setting-control"><button class="toggle on" onclick="this.classList.toggle('on');showUnsaved()"></button></div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-left">
+                  <div class="setting-title">Compact mode</div>
+                  <div class="setting-desc">Reduce spacing and padding across the interface</div>
+                </div>
+                <div class="setting-control"><button class="toggle" onclick="this.classList.toggle('on');showUnsaved()"></button></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right column -->
+          <div class="profile-side">
+            <!-- Workspace -->
+            <div class="panel">
+              <div class="panel-header">
+                <span style="font-size:var(--text-sm);font-weight:600;color:var(--fg)">Acme Corp</span>
+                <span class="badge badge-neutral">Team plan</span>
+              </div>
+              <div class="storage-bar-wrap">
+                <div class="storage-bar-header">
+                  <span class="label">Storage</span>
+                  <span class="value">2.4 GB / 10 GB</span>
+                </div>
+                <div class="storage-bar"><div class="storage-bar-fill" style="width:24%"></div></div>
+              </div>
+              <div class="ws-meta-row">
+                <span class="ws-meta-label">Documents</span>
+                <span class="ws-meta-value">247</span>
+              </div>
+              <div class="ws-meta-row">
+                <span class="ws-meta-label">Members</span>
+                <span class="ws-meta-value">6 / 10 seats</span>
+              </div>
+              <div class="ws-meta-row">
+                <span class="ws-meta-label">Created</span>
+                <span class="ws-meta-value">Nov 2025</span>
+              </div>
+              <div class="ws-meta-row">
+                <span class="ws-meta-label">Owner</span>
+                <span class="ws-meta-value">thomas@acmecorp.com</span>
+              </div>
+            </div>
+
+            <!-- Danger zone -->
+            <div class="danger-zone">
+              <div class="danger-zone-header">
+                <h3>Danger zone</h3>
+                <p>Irreversible actions. Proceed with caution.</p>
+              </div>
+              <div class="danger-item">
+                <div class="danger-item-info">
+                  <h4>Sign out</h4>
+                  <p>End your session on this device.</p>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="window.location='login.html'">Sign out</button>
+              </div>
+              <div class="danger-item">
+                <div class="danger-item-info">
+                  <h4>Delete account</h4>
+                  <p>Permanently remove your account and data from Acme Corp.</p>
+                </div>
+                <button class="btn btn-danger btn-sm" onclick="openDeleteModal()">Delete account</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Unsaved changes bar -->
+  <div class="unsaved-bar" id="unsaved-bar">
+    <p>You have unsaved changes</p>
+    <div style="display:flex;gap:var(--space-3)">
+      <button class="btn btn-ghost btn-sm" onclick="hideUnsaved()">Discard</button>
+      <button class="btn btn-primary btn-sm" onclick="hideUnsaved()">Save changes</button>
+    </div>
+  </div>
+
+  <!-- Delete account modal -->
+  <div class="modal-overlay" id="delete-modal" onclick="if(event.target===this)closeDeleteModal()">
+    <div class="modal" style="max-width:460px">
+      <div class="modal-header">
+        <h3 style="color:var(--danger)">Delete account</h3>
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="closeDeleteModal()"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-error" style="margin-bottom:var(--space-4)">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="flex-shrink:0"><path d="M8 1l7 13H1L8 1zM8 6v3M8 11.5v.5"/></svg>
+          <span>This will permanently delete your account, remove you from Acme Corp, and erase all your personal data. This cannot be undone.</span>
+        </div>
+        <div class="input-wrap">
+          <label>Type <strong style="color:var(--danger)">delete my account</strong> to confirm</label>
+          <input class="input input-error" type="text" placeholder="delete my account" id="delete-confirm-input" oninput="checkDeleteConfirm()" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeDeleteModal()">Cancel</button>
+        <button class="btn btn-danger" id="delete-confirm-btn" disabled onclick="closeDeleteModal()">Permanently delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command palette -->
+  <div class="cmd-overlay" id="cmd-overlay" onclick="if(event.target===this)closeCmdPalette()">
+    <div class="cmd-palette">
+      <input class="cmd-input" type="text" placeholder="Search documents, conversations, or commands&#8230;" />
+      <div class="cmd-results">
+        <div class="cmd-item selected"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l4 4v8a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"/></svg>Vendor Security Assessment.pdf</div>
+      </div>
+      <div class="cmd-hint"><span><kbd>&#8593;&#8595;</kbd> navigate</span><span><kbd>&#8629;</kbd> open</span><span><kbd>esc</kbd> close</span></div>
+    </div>
+  </div>
+
+  <script>
+    function toggleUserDropdown() { document.getElementById('user-dropdown').classList.toggle('open'); }
+    function openCmdPalette() { document.getElementById('cmd-overlay').classList.add('open'); document.querySelector('.cmd-input').focus(); }
+    function closeCmdPalette() { document.getElementById('cmd-overlay').classList.remove('open'); }
+    document.addEventListener('keydown', function(e) {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); openCmdPalette(); }
+      if (e.key === 'Escape') { closeCmdPalette(); document.getElementById('user-dropdown').classList.remove('open'); closeDeleteModal(); }
+    });
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.user-menu') && !e.target.closest('.user-dropdown')) document.getElementById('user-dropdown').classList.remove('open');
+    });
+    function showUnsaved() { document.getElementById('unsaved-bar').classList.add('visible'); }
+    function hideUnsaved() { document.getElementById('unsaved-bar').classList.remove('visible'); }
+    function openDeleteModal() { document.getElementById('delete-modal').classList.add('open'); }
+    function closeDeleteModal() { document.getElementById('delete-modal').classList.remove('open'); document.getElementById('delete-confirm-input').value = ''; document.getElementById('delete-confirm-btn').disabled = true; }
+    function checkDeleteConfirm() {
+      var val = document.getElementById('delete-confirm-input').value.trim().toLowerCase();
+      document.getElementById('delete-confirm-btn').disabled = val !== 'delete my account';
+    }
+  </script>
+</body>
+</html>

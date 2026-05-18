@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign in — Graphene</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--bg);
+    }
+    .auth-container {
+      width: 100%; max-width: 380px; padding: var(--space-8);
+    }
+    .auth-logo {
+      display: flex; align-items: center; gap: var(--space-3);
+      margin-bottom: var(--space-10);
+    }
+    .auth-logo svg { flex-shrink: 0; }
+    .auth-logo span {
+      font-size: var(--text-xl); font-weight: 600;
+      letter-spacing: var(--tracking-tight); color: var(--fg);
+    }
+    .auth-title {
+      font-size: var(--text-2xl); font-weight: 600;
+      letter-spacing: var(--tracking-tight); color: var(--fg);
+      margin-bottom: var(--space-2);
+    }
+    .auth-subtitle {
+      font-size: var(--text-sm); color: var(--fg-muted);
+      margin-bottom: var(--space-8);
+    }
+    .auth-form { display: flex; flex-direction: column; gap: var(--space-5); }
+    .auth-form .btn-primary { width: 100%; height: 40px; }
+    .auth-links {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: var(--space-3);
+    }
+    .auth-links a {
+      font-size: var(--text-sm); color: var(--fg-muted);
+      transition: color var(--duration-fast) var(--ease-out);
+    }
+    .auth-links a:hover { color: var(--fg); text-decoration: none; }
+    .auth-divider {
+      display: flex; align-items: center; gap: var(--space-3);
+      margin: var(--space-6) 0;
+    }
+    .auth-divider::before, .auth-divider::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+    .auth-divider span { font-size: var(--text-xs); color: var(--fg-muted); }
+    .auth-error {
+      display: none; /* shown via JS */
+    }
+    .auth-error.visible { display: flex; }
+    .auth-loading .btn-primary { pointer-events: none; opacity: 0.7; }
+    .auth-loading .btn-primary .spinner { display: inline-block; }
+    .btn-primary .spinner { display: none; border-color: oklch(98% 0.002 300 / 0.3); border-top-color: var(--fg-on-accent); }
+    .auth-footer {
+      margin-top: var(--space-12); padding-top: var(--space-6);
+      border-top: 1px solid var(--border-subtle);
+      text-align: center;
+    }
+    .auth-footer p { font-size: var(--text-xs); color: var(--fg-muted); }
+  </style>
+</head>
+<body>
+  <div class="auth-container">
+    <!-- Logo -->
+    <div class="auth-logo">
+      <img src="graphene-logo.svg" width="42" height="28" alt="Graphene">
+      <span>Graphene</span>
+    </div>
+
+    <!-- Heading -->
+    <h1 class="auth-title">Sign in</h1>
+    <p class="auth-subtitle">Continue to your knowledge workspace</p>
+
+    <!-- Error state -->
+    <div class="alert alert-error auth-error" id="login-error" role="alert">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="7"/><path d="M8 5v3.5M8 10.5v.5"/></svg>
+      <span>Invalid email or password. Please try again.</span>
+    </div>
+
+    <!-- Form -->
+    <form class="auth-form" id="login-form">
+      <div class="input-wrap">
+        <label for="email">Email</label>
+        <input class="input" type="email" id="email" name="email" placeholder="you@company.com" autocomplete="email" required />
+      </div>
+
+      <div class="input-wrap">
+        <div class="flex justify-between items-center">
+          <label for="password">Password</label>
+          <a href="#" style="font-size: var(--text-xs); color: var(--fg-muted);">Forgot password?</a>
+        </div>
+        <input class="input" type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required />
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg" id="login-btn">
+        <span class="spinner"></span>
+        <span class="btn-label">Sign in</span>
+      </button>
+    </form>
+
+    <div class="auth-divider"><span>or</span></div>
+
+    <button class="btn btn-secondary w-full" type="button">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M14.5 8.2c0-.6-.1-1.2-.2-1.7H8v3.2h3.7c-.2 1-.7 1.8-1.4 2.3v1.9h2.3c1.3-1.2 2-3 2-3.7z" fill="#4285F4"/><path d="M8 15c1.9 0 3.5-.6 4.7-1.7l-2.3-1.8c-.6.4-1.4.7-2.4.7-1.8 0-3.4-1.2-4-2.9H1.6v1.8C2.8 13.5 5.2 15 8 15z" fill="#34A853"/><path d="M4 9.1c-.1-.4-.2-.9-.2-1.4s.1-1 .2-1.4V4.5H1.6C1.1 5.5.8 6.7.8 8s.3 2.5.8 3.5L4 9.7v-.6z" fill="#FBBC05"/><path d="M8 3.8c1 0 1.9.4 2.6 1l1.9-1.9C11.5 1.8 9.9 1 8 1 5.2 1 2.8 2.5 1.6 4.5L4 6.3c.6-1.7 2.2-2.9 4-2.5z" fill="#EA4335"/></svg>
+      Continue with Google
+    </button>
+
+    <div class="auth-links">
+      <span></span>
+      <a href="register.html">Create an account</a>
+    </div>
+
+    <div class="auth-footer">
+      <p>Graphene &mdash; AI-native knowledge workspace</p>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      var btn = document.getElementById('login-btn');
+      var errorEl = document.getElementById('login-error');
+      var form = document.getElementById('login-form');
+
+      form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+
+        // Show loading
+        btn.disabled = true;
+        btn.querySelector('.btn-label').textContent = 'Signing in\u2026';
+        errorEl.classList.remove('visible');
+
+        // Simulate login
+        setTimeout(function() {
+          var email = document.getElementById('email').value;
+          if (email === 'error@test.com') {
+            errorEl.classList.add('visible');
+            btn.disabled = false;
+            btn.querySelector('.btn-label').textContent = 'Sign in';
+            document.getElementById('email').classList.add('input-error');
+            document.getElementById('password').classList.add('input-error');
+          } else {
+            window.location.assign('dashboard.html');
+          }
+        }, 1200);
+      });
+    })();
+  </script>
+</body>
+</html>

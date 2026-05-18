@@ -1,0 +1,1183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Documents — Graphene</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <style>
+    .app { display: flex; min-height: 100vh; }
+
+    /* Sidebar — identical to other pages */
+    .sidebar { width: var(--sidebar-width); flex-shrink: 0; background: var(--bg-elevated); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 20; }
+    .sidebar-header { padding: var(--space-4); display: flex; align-items: center; gap: var(--space-3); border-bottom: 1px solid var(--border-subtle); }
+    .sidebar-header .wordmark { font-size: var(--text-base); font-weight: 600; letter-spacing: var(--tracking-tight); color: var(--fg); }
+    .workspace-switcher { margin: var(--space-3) var(--space-3) 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: background var(--duration-fast) var(--ease-out); }
+    .workspace-switcher:hover { background: var(--surface); }
+    .ws-info { display: flex; align-items: center; gap: var(--space-2); }
+    .ws-avatar { width: 24px; height: 24px; border-radius: var(--radius-sm); background: var(--accent-subtle); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: var(--text-xs); font-weight: 600; }
+    .ws-name { font-size: var(--text-sm); font-weight: 500; color: var(--fg); }
+    .ws-chevron { color: var(--fg-muted); font-size: 10px; }
+    .sidebar-nav { flex: 1; padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-1); overflow-y: auto; }
+    .nav-section { font-size: var(--text-xs); font-weight: 500; color: var(--fg-muted); letter-spacing: var(--tracking-wider); text-transform: uppercase; padding: var(--space-4) var(--space-3) var(--space-2); }
+    .nav-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); cursor: pointer; font-size: var(--text-sm); color: var(--fg-secondary); transition: all var(--duration-fast) var(--ease-out); text-decoration: none; border: none; background: none; width: 100%; text-align: left; }
+    .nav-item:hover { background: var(--surface); color: var(--fg); text-decoration: none; }
+    .nav-item.active { background: var(--accent-subtle); color: var(--accent); }
+    .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.7; }
+    .nav-item.active svg { opacity: 1; }
+    .nav-item .count { margin-left: auto; font-size: var(--text-xs); color: var(--fg-muted); font-family: var(--font-mono); }
+    .nav-item.active .count { color: var(--accent-muted); }
+    .sidebar-footer { padding: var(--space-3); border-top: 1px solid var(--border-subtle); }
+    .user-menu { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); cursor: pointer; transition: background var(--duration-fast) var(--ease-out); }
+    .user-menu:hover { background: var(--surface); }
+    .user-avatar { width: 28px; height: 28px; border-radius: var(--radius-full); background: var(--surface-active); color: var(--fg-secondary); display: flex; align-items: center; justify-content: center; font-size: var(--text-xs); font-weight: 600; }
+    .user-info { flex: 1; min-width: 0; }
+    .user-name { font-size: var(--text-sm); font-weight: 500; color: var(--fg); }
+    .user-role { font-size: var(--text-xs); color: var(--fg-muted); }
+    .main { flex: 1; margin-left: var(--sidebar-width); display: flex; flex-direction: column; min-height: 100vh; }
+    .topbar { height: var(--topbar-height); flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-6); border-bottom: 1px solid var(--border); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+    .topbar-left { display: flex; align-items: center; gap: var(--space-4); }
+    .topbar-title { font-size: var(--text-base); font-weight: 600; letter-spacing: var(--tracking-tight); }
+    .topbar-right { display: flex; align-items: center; gap: var(--space-3); }
+    .search-shortcut { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; font-size: var(--text-sm); color: var(--fg-muted); transition: all var(--duration-fast) var(--ease-out); min-width: 200px; }
+    .search-shortcut:hover { border-color: var(--border-strong); color: var(--fg-secondary); }
+    .search-shortcut svg { width: 14px; height: 14px; opacity: 0.5; }
+    .search-shortcut kbd { margin-left: auto; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-muted); background: var(--bg); border: 1px solid var(--border); border-radius: 3px; padding: 1px 5px; }
+    .status-indicator { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); color: var(--fg-muted); }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .status-dot.healthy { background: var(--success); }
+    .status-dot.processing { background: var(--warning); animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    /* Page layout with file browser */
+    .page { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .page-header { display: flex; align-items: center; justify-content: space-between; padding: var(--space-5) var(--space-6); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .page-header h1 { font-size: var(--text-2xl); font-weight: 600; letter-spacing: var(--tracking-tight); }
+    .page-header-actions { display: flex; gap: var(--space-3); }
+
+    /* File browser layout */
+    .file-browser { display: flex; flex: 1; overflow: hidden; }
+
+    /* Folder tree sidebar */
+    .folder-panel { width: 240px; flex-shrink: 0; background: var(--bg-elevated); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+    .folder-panel-header { display: flex; align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-subtle); flex-shrink: 0; }
+    .folder-panel-title { font-size: var(--text-xs); font-weight: 500; color: var(--fg-muted); letter-spacing: var(--tracking-wider); text-transform: uppercase; }
+    .folder-panel-actions { display: flex; gap: var(--space-1); }
+    .folder-panel-btn { width: 24px; height: 24px; border-radius: var(--radius-sm); border: none; background: transparent; color: var(--fg-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all var(--duration-fast) var(--ease-out); }
+    .folder-panel-btn:hover { background: var(--surface); color: var(--fg); }
+    .folder-tree { flex: 1; overflow-y: auto; padding: var(--space-2) 0; }
+
+    .tree-item { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); cursor: pointer; font-size: var(--text-sm); color: var(--fg-secondary); transition: all var(--duration-fast) var(--ease-out); user-select: none; border-radius: 0; position: relative; }
+    .tree-item:hover { background: var(--surface-hover); color: var(--fg); }
+    .tree-item.active { background: var(--accent-subtle); color: var(--accent); }
+    .tree-item.drop-target { background: var(--accent-subtle); outline: 1px dashed var(--accent); outline-offset: -1px; }
+    .tree-item .tree-chevron { width: 16px; height: 16px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: transform var(--duration-fast) var(--ease-out); color: var(--fg-muted); }
+    .tree-item .tree-chevron.expanded { transform: rotate(90deg); }
+    .tree-item .tree-chevron.hidden { visibility: hidden; }
+    .tree-item .tree-icon { width: 16px; height: 16px; flex-shrink: 0; color: var(--fg-muted); }
+    .tree-item.active .tree-icon { color: var(--accent); }
+    .tree-item .tree-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tree-item .tree-count { font-size: var(--text-xs); color: var(--fg-muted); font-family: var(--font-mono); flex-shrink: 0; }
+    .tree-children { display: none; }
+    .tree-children.expanded { display: block; }
+    .tree-indent { padding-left: 20px; }
+
+    .folder-panel-footer { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border-subtle); font-size: var(--text-xs); color: var(--fg-muted); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+
+    /* Content area */
+    .content-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+
+    /* Breadcrumb */
+    .breadcrumb-bar { display: flex; align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--border-subtle); flex-shrink: 0; background: var(--bg); }
+    .breadcrumb { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); }
+    .breadcrumb-item { color: var(--fg-muted); cursor: pointer; padding: 2px 6px; border-radius: var(--radius-sm); transition: all var(--duration-fast) var(--ease-out); }
+    .breadcrumb-item:hover { color: var(--fg); background: var(--surface); }
+    .breadcrumb-item.current { color: var(--fg); font-weight: 500; cursor: default; }
+    .breadcrumb-item.current:hover { background: transparent; }
+    .breadcrumb-sep { color: var(--fg-muted); font-size: 10px; opacity: 0.5; }
+    .breadcrumb-actions { display: flex; align-items: center; gap: var(--space-2); }
+    .view-toggle { display: flex; align-items: center; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+    .view-toggle-btn { width: 30px; height: 28px; border: none; background: transparent; color: var(--fg-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all var(--duration-fast) var(--ease-out); }
+    .view-toggle-btn:hover { color: var(--fg); }
+    .view-toggle-btn.active { background: var(--surface-active); color: var(--fg); }
+    .view-toggle-btn + .view-toggle-btn { border-left: 1px solid var(--border); }
+
+    /* Document grid */
+    .doc-area { flex: 1; overflow-y: auto; padding: var(--space-5) var(--space-6); }
+    .doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-4); }
+    .doc-card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-4); cursor: pointer; transition: all var(--duration-fast) var(--ease-out); display: flex; flex-direction: column; gap: var(--space-3); position: relative; user-select: none; }
+    .doc-card:hover { border-color: var(--border-strong); background: var(--surface-hover); }
+    .doc-card.selected { border-color: var(--accent); background: var(--accent-subtle); }
+    .doc-card.dragging { opacity: 0.4; }
+    .doc-card-icon { width: 40px; height: 40px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .doc-card-icon.folder { background: var(--warning-subtle); color: var(--warning); }
+    .doc-card-icon.file { background: var(--surface); color: var(--fg-muted); }
+    .doc-card-icon svg { width: 20px; height: 20px; }
+    .doc-card-info { min-width: 0; }
+    .doc-card-name { font-size: var(--text-sm); font-weight: 500; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .doc-card-meta { font-size: var(--text-xs); color: var(--fg-muted); margin-top: 2px; }
+    .doc-card-status { position: absolute; top: var(--space-3); right: var(--space-3); }
+
+    /* Document list (table) */
+    .doc-table-wrap { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+    .doc-table { width: 100%; border-collapse: collapse; }
+    .doc-table thead { border-bottom: 1px solid var(--border); }
+    .doc-table th { text-align: left; padding: var(--space-3) var(--space-4); font-size: var(--text-xs); font-weight: 500; color: var(--fg-muted); letter-spacing: var(--tracking-wider); text-transform: uppercase; white-space: nowrap; background: var(--bg-elevated); }
+    .doc-table td { padding: var(--space-3) var(--space-4); font-size: var(--text-sm); color: var(--fg); border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
+    .doc-table tr:last-child td { border-bottom: none; }
+    .doc-table tr:hover td { background: var(--surface-hover); }
+    .doc-table tr { cursor: pointer; transition: background var(--duration-fast) var(--ease-out); }
+    .doc-table tr.dragging td { opacity: 0.4; }
+    .doc-table tr.drop-target td { background: var(--accent-subtle); outline: 1px dashed var(--accent); outline-offset: -1px; }
+
+    .doc-name-cell { display: flex; align-items: center; gap: var(--space-3); }
+    .doc-icon-sm { width: 28px; height: 28px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .doc-icon-sm.folder { background: var(--warning-subtle); color: var(--warning); }
+    .doc-icon-sm.file { background: var(--surface); color: var(--fg-muted); }
+    .doc-icon-sm svg { width: 14px; height: 14px; }
+    .doc-name-text { font-weight: 500; color: var(--fg); }
+    .doc-type { font-size: var(--text-xs); color: var(--fg-muted); font-family: var(--font-mono); }
+
+    .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--radius-full); font-size: var(--text-xs); font-weight: 500; }
+    .status-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .status-indexed { background: var(--success-subtle); color: var(--success); }
+    .status-indexed::before { background: var(--success); }
+    .status-processing { background: var(--warning-subtle); color: var(--warning); }
+    .status-processing::before { background: var(--warning); animation: pulse 2s ease-in-out infinite; }
+    .status-pending { background: var(--surface); color: var(--fg-muted); }
+    .status-pending::before { background: var(--fg-muted); }
+    .status-failed { background: var(--danger-subtle); color: var(--danger); }
+    .status-failed::before { background: var(--danger); }
+
+    .action-menu-btn { width: 28px; height: 28px; border-radius: var(--radius-sm); border: none; background: transparent; color: var(--fg-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all var(--duration-fast) var(--ease-out); }
+    .action-menu-btn:hover { background: var(--surface); color: var(--fg); }
+
+    /* Context menu */
+    .context-menu { position: fixed; z-index: 200; min-width: 180px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: var(--space-1); display: none; }
+    .context-menu.open { display: block; }
+    .context-menu-item { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); font-size: var(--text-sm); color: var(--fg-secondary); border-radius: var(--radius-sm); cursor: pointer; border: none; background: none; width: 100%; text-align: left; }
+    .context-menu-item:hover { background: var(--surface-hover); color: var(--fg); }
+    .context-menu-item.danger { color: var(--danger); }
+    .context-menu-item.danger:hover { background: var(--danger-subtle); }
+    .context-menu-item svg { width: 14px; height: 14px; flex-shrink: 0; opacity: 0.6; }
+    .context-menu-sep { height: 1px; background: var(--border-subtle); margin: var(--space-1) 0; }
+    .context-menu-item .shortcut { margin-left: auto; font-size: var(--text-xs); color: var(--fg-muted); font-family: var(--font-mono); }
+
+    /* Upload modal */
+    .upload-dropzone { border: 2px dashed var(--border-strong); border-radius: var(--radius-lg); padding: var(--space-10) var(--space-6); text-align: center; transition: all var(--duration-fast) var(--ease-out); cursor: pointer; margin-bottom: var(--space-5); }
+    .upload-dropzone:hover, .upload-dropzone.dragover { border-color: var(--accent); background: var(--accent-subtle); }
+    .upload-dropzone svg { color: var(--fg-muted); margin-bottom: var(--space-3); }
+    .upload-dropzone h4 { font-size: var(--text-base); font-weight: 500; color: var(--fg); margin-bottom: var(--space-1); }
+    .upload-dropzone p { font-size: var(--text-sm); color: var(--fg-muted); }
+    .upload-dropzone .browse-link { color: var(--accent); cursor: pointer; }
+    .upload-queue { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-5); }
+    .upload-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); background: var(--surface); border-radius: var(--radius-md); }
+    .upload-item-icon { width: 32px; height: 32px; border-radius: var(--radius-sm); background: var(--bg); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .upload-item-icon svg { width: 16px; height: 16px; color: var(--fg-muted); }
+    .upload-item-info { flex: 1; min-width: 0; }
+    .upload-item-name { font-size: var(--text-sm); font-weight: 500; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .upload-item-size { font-size: var(--text-xs); color: var(--fg-muted); }
+    .upload-progress { height: 3px; background: var(--border); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+    .upload-progress-bar { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s var(--ease-out); }
+    .upload-item-remove { width: 24px; height: 24px; border-radius: var(--radius-sm); border: none; background: transparent; color: var(--fg-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .upload-item-remove:hover { color: var(--danger); background: var(--danger-subtle); }
+    .upload-meta { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+    .upload-meta .full { grid-column: 1 / -1; }
+    .tag-input-wrap { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-md); min-height: 38px; cursor: text; }
+    .tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; background: var(--accent-subtle); color: var(--accent); border-radius: var(--radius-full); font-size: var(--text-xs); font-weight: 500; }
+    .tag button { border: none; background: none; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; opacity: 0.7; }
+    .tag button:hover { opacity: 1; }
+    .tag-input { border: none; outline: none; background: transparent; font-size: var(--text-sm); color: var(--fg); min-width: 80px; flex: 1; }
+
+    /* Rename inline input */
+    .rename-input { background: var(--bg); border: 1px solid var(--accent); border-radius: var(--radius-sm); padding: 2px 6px; font-size: var(--text-sm); font-family: var(--font-sans); color: var(--fg); outline: none; width: 100%; }
+
+    /* Drag ghost */
+    .drag-ghost { position: fixed; pointer-events: none; z-index: 300; padding: var(--space-2) var(--space-3); background: var(--bg-elevated); border: 1px solid var(--accent); border-radius: var(--radius-md); box-shadow: var(--shadow-md); font-size: var(--text-sm); color: var(--fg); display: flex; align-items: center; gap: var(--space-2); opacity: 0.9; }
+    .drag-ghost svg { width: 14px; height: 14px; color: var(--fg-muted); }
+
+    /* Filters bar */
+    .filters-bar { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; flex-shrink: 0; background: var(--bg); }
+    .filter-input { height: 34px; padding: 0 var(--space-3); font-size: var(--text-sm); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--fg); outline: none; min-width: 200px; }
+    .filter-input::placeholder { color: var(--fg-muted); }
+    .filter-input:focus { border-color: var(--border-focus); box-shadow: 0 0 0 3px oklch(68% 0.15 300 / 0.15); }
+    .filter-select { height: 34px; padding: 0 var(--space-8) 0 var(--space-3); font-size: var(--text-sm); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--fg); appearance: none; cursor: pointer; outline: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23888' stroke-width='1.5'%3E%3Cpath d='M3 5l3 3 3-3'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
+    .filter-select:focus { border-color: var(--border-focus); }
+
+    /* Empty state for folder */
+    .folder-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); padding: var(--space-16) var(--space-8); text-align: center; }
+    .folder-empty svg { color: var(--fg-muted); opacity: 0.3; }
+    .folder-empty h3 { font-size: var(--text-lg); font-weight: 600; color: var(--fg-secondary); }
+    .folder-empty p { font-size: var(--text-sm); color: var(--fg-muted); max-width: 360px; }
+
+    /* Drop zone overlay */
+    .drop-overlay { position: absolute; inset: 0; background: var(--accent-subtle); border: 2px dashed var(--accent); border-radius: var(--radius-lg); display: none; align-items: center; justify-content: center; z-index: 5; pointer-events: none; }
+    .drop-overlay.visible { display: flex; }
+    .drop-overlay span { font-size: var(--text-lg); font-weight: 600; color: var(--accent); }
+
+    /* User dropdown */
+    .user-dropdown { position: absolute; bottom: 60px; left: var(--space-3); right: var(--space-3); background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: var(--space-1); display: none; z-index: 30; }
+    .user-dropdown.open { display: block; }
+
+    /* Command palette */
+    .cmd-overlay { position: fixed; inset: 0; z-index: 200; background: var(--overlay); display: none; align-items: flex-start; justify-content: center; padding-top: 15vh; }
+    .cmd-overlay.open { display: flex; }
+    .cmd-palette { width: 520px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-xl); overflow: hidden; }
+    .cmd-input { width: 100%; padding: var(--space-4) var(--space-5); font-size: var(--text-lg); color: var(--fg); background: transparent; border: none; border-bottom: 1px solid var(--border); outline: none; }
+    .cmd-input::placeholder { color: var(--fg-muted); }
+    .cmd-results { max-height: 320px; overflow-y: auto; padding: var(--space-2); }
+    .cmd-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); cursor: pointer; font-size: var(--text-sm); color: var(--fg-secondary); }
+    .cmd-item:hover, .cmd-item.selected { background: var(--surface); color: var(--fg); }
+    .cmd-item svg { width: 14px; height: 14px; opacity: 0.5; }
+    .cmd-hint { padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border); font-size: var(--text-xs); color: var(--fg-muted); display: flex; gap: var(--space-4); }
+    .cmd-hint kbd { font-family: var(--font-mono); background: var(--surface); border: 1px solid var(--border); border-radius: 3px; padding: 0 4px; }
+
+    /* Toast */
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); padding: var(--space-3) var(--space-5); background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); font-size: var(--text-sm); color: var(--fg); z-index: 300; opacity: 0; transition: all var(--duration-normal) var(--ease-out); pointer-events: none; display: flex; align-items: center; gap: var(--space-2); }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+    .toast svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .toast.success { border-color: oklch(35% 0.04 155); }
+    .toast.success svg { color: var(--success); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <nav class="sidebar">
+      <div class="sidebar-header">
+        <svg width="32" height="22" viewBox="0 0 42 28" fill="none"><defs><linearGradient id="gS4" x1="0" y1="0" x2="42" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#8b95a7"/><stop offset="100%" stop-color="#5a6375"/></linearGradient><linearGradient id="gA4" x1="2" y1="2" x2="40" y2="26" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#7c6bc4"/></linearGradient></defs><polygon points="6,1 12.06,4.5 12.06,11.5 6,15 -0.06,11.5 -0.06,4.5" stroke="url(#gS4)" stroke-width="1.2" stroke-linejoin="round" fill="#6b7484" fill-opacity="0.12"/><polygon points="18,1 24.06,4.5 24.06,11.5 18,15 11.94,11.5 11.94,4.5" stroke="url(#gA4)" stroke-width="1.4" stroke-linejoin="round" fill="#8b7cc4" fill-opacity="0.10"/><polygon points="30,1 36.06,4.5 36.06,11.5 30,15 23.94,11.5 23.94,4.5" stroke="url(#gS4)" stroke-width="1.2" stroke-linejoin="round" fill="#6b7484" fill-opacity="0.12"/><polygon points="12,12 18.06,15.5 18.06,22.5 12,26 5.94,22.5 5.94,15.5" stroke="url(#gS4)" stroke-width="1.2" stroke-linejoin="round" fill="#6b7484" fill-opacity="0.12"/><polygon points="24,12 30.06,15.5 30.06,22.5 24,26 17.94,22.5 17.94,15.5" stroke="url(#gS4)" stroke-width="1.2" stroke-linejoin="round" fill="#6b7484" fill-opacity="0.12"/></svg>
+        <span class="wordmark">Graphene</span>
+      </div>
+      <div class="workspace-switcher">
+        <div class="ws-info"><div class="ws-avatar">A</div><span class="ws-name">Acme Corp</span></div>
+        <span class="ws-chevron">&#8964;</span>
+      </div>
+      <div class="sidebar-nav">
+        <a class="nav-item" href="dashboard.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="1.5" width="5" height="5" rx="1"/><rect x="9.5" y="1.5" width="5" height="5" rx="1"/><rect x="1.5" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/></svg>Dashboard</a>
+        <a class="nav-item active" href="documents.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l4 4v8a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"/><path d="M10 2v4h4"/></svg>Documents<span class="count">24</span></a>
+        <a class="nav-item" href="search.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>Search</a>
+        <a class="nav-item" href="chat.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12a1 1 0 011 1v7a1 1 0 01-1 1H5l-3 3V4a1 1 0 011-1z"/></svg>Chat<span class="count">7</span></a>
+        <div class="nav-section">Account</div>
+        <a class="nav-item" href="profile.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 2.7-5 6-5s6 2 6 5"/></svg>Profile</a>
+        <a class="nav-item" href="admin.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.05 3.05l1.41 1.41M11.54 11.54l1.41 1.41M3.05 12.95l1.41-1.41M11.54 4.46l1.41-1.41"/></svg>Admin</a>
+      </div>
+      <div class="sidebar-footer">
+        <div class="user-menu" onclick="toggleUserDropdown()">
+          <div class="user-avatar">TB</div>
+          <div class="user-info"><div class="user-name">Thomas B.</div><div class="user-role">Admin</div></div>
+          <span class="ws-chevron" style="color:var(--fg-muted)">&#8964;</span>
+        </div>
+        <div class="user-dropdown" id="user-dropdown">
+          <button class="dropdown-item" onclick="window.location='profile.html'">Profile &amp; Settings</button>
+          <div class="dropdown-sep"></div>
+          <button class="dropdown-item danger" onclick="window.location='login.html'">Sign out</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left"><h2 class="topbar-title">Documents</h2></div>
+        <div class="topbar-right">
+          <div class="status-indicator"><span class="status-dot healthy"></span>Index healthy</div>
+          <div class="search-shortcut" onclick="openCmdPalette()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>Search&#8230;<kbd>&#8984;K</kbd></div>
+        </div>
+      </header>
+
+      <div class="page">
+        <div class="page-header">
+          <h1>Documents</h1>
+          <div class="page-header-actions">
+            <button class="btn btn-secondary btn-sm" onclick="showFilters()">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M4 8h8M6 12h4"/></svg>
+              Filters
+            </button>
+            <button class="btn btn-secondary btn-sm" onclick="openNewFolderModal()">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h5l2 2h5a1 1 0 011 1v6a1 1 0 01-1 1H2a1 1 0 01-1-1V5a1 1 0 011-1z"/><path d="M8 7v4M6 9h4"/></svg>
+              New folder
+            </button>
+            <button class="btn btn-primary btn-sm" onclick="openUploadModal()">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M3 8h10"/></svg>
+              Upload
+            </button>
+          </div>
+        </div>
+
+        <div class="filters-bar" id="filters-bar" style="display:none">
+          <input class="filter-input" type="text" placeholder="Search documents&#8230;" />
+          <select class="filter-select">
+            <option>All types</option><option>PDF</option><option>DOCX</option><option>MD</option><option>TXT</option><option>CSV</option>
+          </select>
+          <select class="filter-select">
+            <option>All statuses</option><option>Indexed</option><option>Processing</option><option>Pending</option><option>Failed</option>
+          </select>
+          <select class="filter-select">
+            <option>All owners</option><option>Thomas B.</option><option>Sarah K.</option><option>James M.</option><option>Legal team</option>
+          </select>
+        </div>
+
+        <div class="file-browser">
+          <!-- Folder tree sidebar -->
+          <div class="folder-panel" id="folder-panel">
+            <div class="folder-panel-header">
+              <span class="folder-panel-title">Folders</span>
+              <div class="folder-panel-actions">
+                <button class="folder-panel-btn" onclick="collapseAllFolders()" title="Collapse all">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6l4 4 4-4"/></svg>
+                </button>
+                <button class="folder-panel-btn" onclick="openNewFolderModal()" title="New folder">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M3 8h10"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="folder-tree" id="folder-tree">
+              <!-- All Documents -->
+              <div class="tree-item active" data-folder="root" onclick="navigateFolder('root')" ondragover="treeDragOver(event, this)" ondrop="treeDrop(event, 'root')" ondragleave="treeDragLeave(this)">
+                <span class="tree-chevron hidden"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 2l4 3-4 3z"/></svg></span>
+                <svg class="tree-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h5l2 2h5a1 1 0 011 1v6a1 1 0 01-1 1H2a1 1 0 01-1-1V5a1 1 0 011-1z"/></svg>
+                <span class="tree-label">All Documents</span>
+                <span class="tree-count">24</span>
+              </div>
+
+              <!-- Legal -->
+              <div>
+                <div class="tree-item" data-folder="legal" onclick="toggleFolder(this);navigateFolder('legal')" oncontextmenu="folderContextMenu(event, 'legal')" ondragover="treeDragOver(event, this)" ondrop="treeDrop(event, 'legal')" ondragleave="treeDragLeave(this)">
+                  <span class="tree-chevron expanded"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 2l4 3-4 3z"/></svg></span>
+                  <svg class="tree-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h5l2 2h5a1 1 0 011 1v6a1 1 0 01-1 1H2a1 1 0 01-1-1V5a1 1 0 011-1z"/></svg>
+                  <span class="tree-label">Legal</span>
+                  <span class="tree-count">6</span>
+                </div>
+                <div class="tree-children expanded">
+                  <div>
+                    <div class="tree-item tree-indent" data-folder="legal/contracts" onclick="toggleFolder(this);navigateFolder('legal/contracts')" oncontextmenu="folderContextMenu(event, 'legal/contracts')" ondragover="treeDragOver(event, this)" ondrop="treeDrop(event, 'legal/contracts')" ondragleave="treeDragLeave(this)">
+                      <span class="tree-chevron"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 2l4 3-4 3z"/></svg></span>
+                      <svg class="tree-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h5l2 2h5a1 1 0 011 1v6a1 1 0 01-1 1H2a1 1 0 01-1-1V5a1 1 0 011-1z"/></svg>
+                      <span class="tree-label">Contracts</span>
+                      <span class="tree-count">3</span>
+                    </div>
+                    <div class="tree-children">
+                      <div class="tree-item tree-indent" style="padding-left:40px" data-folder="legal/contracts/2025" onclick="navigateFolder('legal/contracts/2025')" oncontextmenu="folderContextMenu(event, 'legal/contracts/2025')" ondragover="treeDragOver(event, this)" ondrop="treeDrop(event, 'legal/contracts/2025')" ondragleave="treeDragLeave(this)">
+                        <span class="tree-chevron hidden"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 2l4 3-4 3z"/></svg></span>
+                        <svg class="tree-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h5l2 2h5a1 1 0 011 1v6a1 1 0 01-1 1H2a1 1 0 01-1-1V5a1 1 0 011-1z"/></svg>
+                        <span class="tree-label">2025</span>
+                        <span class="tree-count">2</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="tree-item tree-indent" data-folder="legal/compliance" onclick="navigateFolder('legal/compliance')" oncontextmenu="folderContextMenu(event, 'legal/compliance')" ondragover="treeDragOver(event, this)" ondrop="treeDrop(event, 'legal/compliance')" ondragleave="treeDragLeave(this)">
+                    <span class="tree-chevron hidden"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 2l4 3-4 3z"/></svg></span>
+                    <svg class="tree-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h5l2 2h5a1 1 0 011 1v6a1 1 0 01-1 1H2a1 1 0 01-1-1V5a1 1 0 011-1z"/></svg>
+                    <span class="tree-label">Compliance</span>
+                    <span class="tree-count">2</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Product -->
+              <div>
+                <div class="tree-item" data-folder="product" onclick="toggleFolder(this);navigateFolder('product')" oncontextmenu="folderContextMenu(event, 'product')" ondragover="treeDragOver(event, this)" ondrop="treeDrop(event, 'product')" ondragleave="treeDragLeave(this)">
+                  <span class="tree-chevron"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 2l4 3-4 3z"/></svg></span>
+                  <svg class="tree-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h5l2 2h5a1 1 0 011 1v6a1 1 0 01-1 1H2a1 1 0 01-1-1V5a1 1 0 011-1z"/></svg>
+                  <span class="tree-label">Product</span>
+                  <span class="tree-count">5</span>
+                </div>
+                <div class="tree-children">
+                  <div class="tree-item tree-indent" data-folder="product/research" onclick="navigateFolder('product/research')" oncontextmenu="folderContextMenu(event, 'product/research')" ondragover="treeDragOver(event, this)" ondrop="treeDrop(event, 'product/research')" ondragleave="treeDragLeave(this)">
+                    <span class="tree-chevron hidden"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 2l4 3-4 3z"/></svg></span>
+                    <svg class="tree-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h5l2 2h5a1 1 0 011 1v6a1 1 0 01-1 1H2a1 1 0 01-1-1V5a1 1 0 011-1z"/></svg>
+                    <span class="tree-label">Research</span>
+                    <span class="tree-count">3</span>
+                  </div>
+                  <div class="tree-item tree-indent" data-folder="product/specs" onclick="navigateFolder('product/specs')" oncontextmenu="folderContextMenu(event, 'product/specs')" ondragover="treeDragOver(event, this)" ondrop="treeDrop(event, 'product/specs')" ondragleave="treeDragLeave(this)">
+                    <span class="tree-chevron hidden"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 2l4 3-4 3z"/></svg></span>
+                    <svg class="tree-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h5l2 2h5a1 1 0 011 1v6a1 1 0 01-1 1H2a1 1 0 01-1-1V5a1 1 0 011-1z"/></svg>
+                    <span class="tree-label">Specs</span>
+                    <span class="tree-count">2</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Security -->
+              <div class="tree-item" data-folder="security" onclick="navigateFolder('security')" oncontextmenu="folderContextMenu(event, 'security')" ondragover="treeDragOver(event, this)" ondrop="treeDrop(event, 'security')" ondragleave="treeDragLeave(this)">
+                <span class="tree-chevron hidden"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 2l4 3-4 3z"/></svg></span>
+                <svg class="tree-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h5l2 2h5a1 1 0 011 1v6a1 1 0 01-1 1H2a1 1 0 01-1-1V5a1 1 0 011-1z"/></svg>
+                <span class="tree-label">Security</span>
+                <span class="tree-count">4</span>
+              </div>
+
+              <!-- Engineering -->
+              <div>
+                <div class="tree-item" data-folder="engineering" onclick="toggleFolder(this);navigateFolder('engineering')" oncontextmenu="folderContextMenu(event, 'engineering')" ondragover="treeDragOver(event, this)" ondrop="treeDrop(event, 'engineering')" ondragleave="treeDragLeave(this)">
+                  <span class="tree-chevron"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 2l4 3-4 3z"/></svg></span>
+                  <svg class="tree-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h5l2 2h5a1 1 0 011 1v6a1 1 0 01-1 1H2a1 1 0 01-1-1V5a1 1 0 011-1z"/></svg>
+                  <span class="tree-label">Engineering</span>
+                  <span class="tree-count">5</span>
+                </div>
+                <div class="tree-children">
+                  <div class="tree-item tree-indent" data-folder="engineering/standups" onclick="navigateFolder('engineering/standups')" oncontextmenu="folderContextMenu(event, 'engineering/standups')" ondragover="treeDragOver(event, this)" ondrop="treeDrop(event, 'engineering/standups')" ondragleave="treeDragLeave(this)">
+                    <span class="tree-chevron hidden"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 2l4 3-4 3z"/></svg></span>
+                    <svg class="tree-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h5l2 2h5a1 1 0 011 1v6a1 1 0 01-1 1H2a1 1 0 01-1-1V5a1 1 0 011-1z"/></svg>
+                    <span class="tree-label">Standups</span>
+                    <span class="tree-count">2</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Finance -->
+              <div class="tree-item" data-folder="finance" onclick="navigateFolder('finance')" oncontextmenu="folderContextMenu(event, 'finance')" ondragover="treeDragOver(event, this)" ondrop="treeDrop(event, 'finance')" ondragleave="treeDragLeave(this)">
+                <span class="tree-chevron hidden"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 2l4 3-4 3z"/></svg></span>
+                <svg class="tree-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h5l2 2h5a1 1 0 011 1v6a1 1 0 01-1 1H2a1 1 0 01-1-1V5a1 1 0 011-1z"/></svg>
+                <span class="tree-label">Finance</span>
+                <span class="tree-count">3</span>
+              </div>
+
+              <!-- Trash -->
+              <div style="margin-top:var(--space-4);border-top:1px solid var(--border-subtle);padding-top:var(--space-2)">
+                <div class="tree-item" data-folder="trash" onclick="navigateFolder('trash')" ondragover="treeDragOver(event, this)" ondrop="treeDrop(event, 'trash')" ondragleave="treeDragLeave(this)">
+                  <span class="tree-chevron hidden"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 2l4 3-4 3z"/></svg></span>
+                  <svg class="tree-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M5 4V3a1 1 0 011-1h4a1 1 0 011 1v1M6 7v5M10 7v5M3 4l1 9a2 2 0 002 2h4a2 2 0 002-2l1-9"/></svg>
+                  <span class="tree-label">Trash</span>
+                  <span class="tree-count">1</span>
+                </div>
+              </div>
+            </div>
+            <div class="folder-panel-footer">
+              <span>24 documents</span>
+              <span>6 folders</span>
+            </div>
+          </div>
+
+          <!-- Content area -->
+          <div class="content-area">
+            <div class="breadcrumb-bar">
+              <div class="breadcrumb" id="breadcrumb">
+                <span class="breadcrumb-item" onclick="navigateFolder('root')">All Documents</span>
+              </div>
+              <div class="breadcrumb-actions">
+                <div class="view-toggle">
+                  <button class="view-toggle-btn active" id="view-grid-btn" onclick="setView('grid')" title="Grid view">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="1.5" width="5" height="5" rx="1"/><rect x="9.5" y="1.5" width="5" height="5" rx="1"/><rect x="1.5" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/></svg>
+                  </button>
+                  <button class="view-toggle-btn" id="view-list-btn" onclick="setView('list')" title="List view">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="doc-area" id="doc-area">
+              <!-- Grid view (default) -->
+              <div class="doc-grid" id="doc-grid"></div>
+              <!-- List view -->
+              <div id="doc-list" style="display:none"></div>
+              <!-- Empty state -->
+              <div class="folder-empty" id="folder-empty" style="display:none">
+                <svg width="48" height="48" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><path d="M2 4h5l2 2h5a1 1 0 011 1v6a1 1 0 01-1 1H2a1 1 0 01-1-1V5a1 1 0 011-1z"/></svg>
+                <h3>This folder is empty</h3>
+                <p>Drop documents here or use the upload button to add files.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Context menu -->
+  <div class="context-menu" id="context-menu">
+    <button class="context-menu-item" id="ctx-open" onclick="ctxAction('open')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 2H3a1 1 0 00-1 1v10a1 1 0 001 1h10a1 1 0 001-1V10"/><path d="M9 1h6v6"/><path d="M15 1L7 9"/></svg>
+      Open
+    </button>
+    <button class="context-menu-item" id="ctx-rename" onclick="ctxAction('rename')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11.5 2.5l2 2L5 13H3v-2L11.5 2.5z"/></svg>
+      Rename<span class="shortcut">&#8984;E</span>
+    </button>
+    <button class="context-menu-item" id="ctx-move" onclick="ctxAction('move')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 14H3a1 1 0 01-1-1V3"/><path d="M6 10l4-4-4-4"/><path d="M14 6v8"/></svg>
+      Move to&#8230;
+    </button>
+    <div class="context-menu-sep"></div>
+    <button class="context-menu-item" id="ctx-download" onclick="ctxAction('download')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v8M5 7l3 3 3-3"/><path d="M2 11v2a1 1 0 001 1h10a1 1 0 001-1v-2"/></svg>
+      Download
+    </button>
+    <button class="context-menu-item" id="ctx-metadata" onclick="ctxAction('metadata')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 5v3M8 10v1"/></svg>
+      Edit metadata
+    </button>
+    <div class="context-menu-sep"></div>
+    <button class="context-menu-item danger" id="ctx-delete" onclick="ctxAction('delete')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M5 4V3a1 1 0 011-1h4a1 1 0 011 1v1M6 7v5M10 7v5M3 4l1 9a2 2 0 002 2h4a2 2 0 002-2l1-9"/></svg>
+      Delete<span class="shortcut">&#8998;</span>
+    </button>
+  </div>
+
+  <!-- Folder context menu -->
+  <div class="context-menu" id="folder-ctx-menu">
+    <button class="context-menu-item" onclick="folderCtxAction('open')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 2H3a1 1 0 00-1 1v10a1 1 0 001 1h10a1 1 0 001-1V10"/><path d="M9 1h6v6"/><path d="M15 1L7 9"/></svg>
+      Open folder
+    </button>
+    <button class="context-menu-item" onclick="folderCtxAction('rename')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11.5 2.5l2 2L5 13H3v-2L11.5 2.5z"/></svg>
+      Rename
+    </button>
+    <button class="context-menu-item" onclick="folderCtxAction('new-subfolder')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h5l2 2h5a1 1 0 011 1v6a1 1 0 01-1 1H2a1 1 0 01-1-1V5a1 1 0 011-1z"/><path d="M8 7v4M6 9h4"/></svg>
+      New subfolder
+    </button>
+    <div class="context-menu-sep"></div>
+    <button class="context-menu-item danger" onclick="folderCtxAction('delete')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M5 4V3a1 1 0 011-1h4a1 1 0 011 1v1M6 7v5M10 7v5M3 4l1 9a2 2 0 002 2h4a2 2 0 002-2l1-9"/></svg>
+      Delete folder
+    </button>
+  </div>
+
+  <!-- Upload modal -->
+  <div class="modal-overlay" id="upload-modal" onclick="if(event.target===this)closeUploadModal()">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3>Upload documents</h3>
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="closeUploadModal()"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="upload-dropzone" id="dropzone">
+          <svg width="32" height="32" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v7M5 7l3-3 3 3"/><path d="M2 11v2a1 1 0 001 1h10a1 1 0 001-1v-2"/></svg>
+          <h4>Drop files here or <span class="browse-link">browse</span></h4>
+          <p>PDF, DOCX, MD, TXT, CSV &middot; Max 50 MB per file</p>
+        </div>
+        <div class="upload-queue" id="upload-queue" style="display:none">
+          <div class="upload-item">
+            <div class="upload-item-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l4 4v8a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"/></svg></div>
+            <div class="upload-item-info">
+              <div class="upload-item-name">Annual Compliance Review 2025.pdf</div>
+              <div class="upload-item-size">3.2 MB</div>
+              <div class="upload-progress"><div class="upload-progress-bar" style="width:68%"></div></div>
+            </div>
+            <button class="upload-item-remove"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+          </div>
+          <div class="upload-item">
+            <div class="upload-item-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l4 4v8a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"/></svg></div>
+            <div class="upload-item-info">
+              <div class="upload-item-name">Q1 Engineering Standup Notes.md</div>
+              <div class="upload-item-size">48 KB</div>
+            </div>
+            <button class="upload-item-remove"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+          </div>
+        </div>
+        <div style="font-size:var(--text-sm);font-weight:500;margin-bottom:var(--space-3);color:var(--fg-secondary)">Metadata (optional)</div>
+        <div class="upload-meta">
+          <div class="input-wrap">
+            <label>Department</label>
+            <select class="input"><option>Select&#8230;</option><option>Legal</option><option>Product</option><option>Engineering</option><option>Security</option><option>Finance</option></select>
+          </div>
+          <div class="input-wrap">
+            <label>Confidentiality</label>
+            <select class="input"><option>Internal</option><option>Confidential</option><option>Public</option></select>
+          </div>
+          <div class="input-wrap full">
+            <label>Tags</label>
+            <div class="tag-input-wrap">
+              <span class="tag">Compliance <button>&times;</button></span>
+              <input class="tag-input" type="text" placeholder="Add tag&#8230;" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeUploadModal()">Cancel</button>
+        <button class="btn btn-primary">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v7M5 7l3-3 3 3"/><path d="M2 11v2a1 1 0 001 1h10a1 1 0 001-1v-2"/></svg>
+          Upload 2 files
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New folder modal -->
+  <div class="modal-overlay" id="new-folder-modal" onclick="if(event.target===this)closeNewFolderModal()">
+    <div class="modal" style="max-width:400px">
+      <div class="modal-header">
+        <h3>New folder</h3>
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="closeNewFolderModal()"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="input-wrap">
+          <label>Folder name</label>
+          <input class="input" type="text" id="new-folder-name" placeholder="e.g. Q1 Reports" autofocus />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeNewFolderModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="createFolder()">Create folder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Move to modal -->
+  <div class="modal-overlay" id="move-modal" onclick="if(event.target===this)closeMoveModal()">
+    <div class="modal" style="max-width:400px">
+      <div class="modal-header">
+        <h3>Move to</h3>
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="closeMoveModal()"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;flex-direction:column;gap:var(--space-1)" id="move-folder-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeMoveModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmMove()">Move here</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete confirmation modal -->
+  <div class="modal-overlay" id="delete-modal" onclick="if(event.target===this)closeDeleteModal()">
+    <div class="modal" style="max-width:420px">
+      <div class="modal-header">
+        <h3 style="color:var(--danger)" id="delete-modal-title">Delete document</h3>
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="closeDeleteModal()"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:var(--text-sm);color:var(--fg-secondary);line-height:var(--leading-relaxed)" id="delete-modal-body"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+        <button class="btn btn-danger" id="delete-modal-confirm" onclick="confirmDelete()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command palette -->
+  <div class="cmd-overlay" id="cmd-overlay" onclick="if(event.target===this)closeCmdPalette()">
+    <div class="cmd-palette">
+      <input class="cmd-input" type="text" placeholder="Search documents, conversations, or commands&#8230;" />
+      <div class="cmd-results">
+        <div class="cmd-item selected"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l4 4v8a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"/></svg>Vendor Security Assessment.pdf</div>
+        <div class="cmd-item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12a1 1 0 011 1v7a1 1 0 01-1 1H5l-3 3V4a1 1 0 011-1z"/></svg>Summarize vendor security gaps</div>
+      </div>
+      <div class="cmd-hint"><span><kbd>&#8593;&#8595;</kbd> navigate</span><span><kbd>&#8629;</kbd> open</span><span><kbd>esc</kbd> close</span></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M5.5 8l2 2 3.5-4"/></svg><span id="toast-text"></span></div>
+
+  <script>
+    // ── Data ──────────────────────────────────────────────────────
+    var folders = {
+      root: { name: 'All Documents', parent: null },
+      legal: { name: 'Legal', parent: 'root' },
+      'legal/contracts': { name: 'Contracts', parent: 'legal' },
+      'legal/contracts/2025': { name: '2025', parent: 'legal/contracts' },
+      'legal/compliance': { name: 'Compliance', parent: 'legal' },
+      product: { name: 'Product', parent: 'root' },
+      'product/research': { name: 'Research', parent: 'product' },
+      'product/specs': { name: 'Specs', parent: 'product' },
+      security: { name: 'Security', parent: 'root' },
+      engineering: { name: 'Engineering', parent: 'root' },
+      'engineering/standups': { name: 'Standups', parent: 'engineering' },
+      finance: { name: 'Finance', parent: 'root' },
+      trash: { name: 'Trash', parent: null }
+    };
+
+    var documents = [
+      { id: 'd1', name: 'Vendor Security Assessment.pdf', type: 'PDF', size: '2.4 MB', owner: 'Sarah K.', uploaded: '2h ago', status: 'indexed', chunks: 34, indexed: '2h ago', folder: 'security' },
+      { id: 'd2', name: 'Q4 Product Research Notes.docx', type: 'DOCX', size: '1.1 MB', owner: 'James M.', uploaded: '5h ago', status: 'indexed', chunks: 18, indexed: '5h ago', folder: 'product/research' },
+      { id: 'd3', name: 'Enterprise Contract Draft.pdf', type: 'PDF', size: '4.8 MB', owner: 'Legal team', uploaded: '1d ago', status: 'processing', chunks: 52, indexed: '\u2014', folder: 'legal/contracts/2025' },
+      { id: 'd4', name: 'Customer Interview Batch 12.txt', type: 'TXT', size: '340 KB', owner: 'Thomas B.', uploaded: '1d ago', status: 'indexed', chunks: 12, indexed: '1d ago', folder: 'product/research' },
+      { id: 'd5', name: 'Internal AI Usage Policy.md', type: 'MD', size: '28 KB', owner: 'Thomas B.', uploaded: '2d ago', status: 'indexed', chunks: 8, indexed: '2d ago', folder: 'security' },
+      { id: 'd6', name: 'Data Processing Addendum.pdf', type: 'PDF', size: '1.8 MB', owner: 'Legal team', uploaded: '3d ago', status: 'failed', chunks: 28, indexed: '3d ago', folder: 'legal/compliance' },
+      { id: 'd7', name: 'Support Escalation Summary.csv', type: 'CSV', size: '95 KB', owner: 'Sarah K.', uploaded: '4d ago', status: 'indexed', chunks: 6, indexed: '4d ago', folder: 'product' },
+      { id: 'd8', name: 'Product Requirements Graph Search.md', type: 'MD', size: '42 KB', owner: 'James M.', uploaded: '5d ago', status: 'indexed', chunks: 14, indexed: '5d ago', folder: 'product/specs' },
+      { id: 'd9', name: 'Board Meeting Minutes Q3.pdf', type: 'PDF', size: '580 KB', owner: 'Thomas B.', uploaded: '1w ago', status: 'pending', chunks: 0, indexed: '\u2014', folder: 'finance' },
+      { id: 'd10', name: 'Vendor NDA Template.docx', type: 'DOCX', size: '120 KB', owner: 'Legal team', uploaded: '1w ago', status: 'indexed', chunks: 4, indexed: '1w ago', folder: 'legal/contracts' },
+      { id: 'd11', name: 'Penetration Test Report 2025.pdf', type: 'PDF', size: '6.2 MB', owner: 'Sarah K.', uploaded: '2w ago', status: 'indexed', chunks: 48, indexed: '2w ago', folder: 'security' },
+      { id: 'd12', name: 'Q3 Revenue Forecast.xlsx', type: 'CSV', size: '210 KB', owner: 'James M.', uploaded: '2w ago', status: 'indexed', chunks: 8, indexed: '2w ago', folder: 'finance' },
+      { id: 'd13', name: 'API Rate Limiting Spec.md', type: 'MD', size: '18 KB', owner: 'Thomas B.', uploaded: '2w ago', status: 'indexed', chunks: 6, indexed: '2w ago', folder: 'product/specs' },
+      { id: 'd14', name: 'SOC 2 Compliance Checklist.pdf', type: 'PDF', size: '340 KB', owner: 'Legal team', uploaded: '3w ago', status: 'indexed', chunks: 10, indexed: '3w ago', folder: 'legal/compliance' },
+      { id: 'd15', name: 'Customer Onboarding Risks.txt', type: 'TXT', size: '95 KB', owner: 'James M.', uploaded: '3w ago', status: 'indexed', chunks: 7, indexed: '3w ago', folder: 'product/research' },
+      { id: 'd16', name: 'Infrastructure Migration Plan.md', type: 'MD', size: '52 KB', owner: 'Thomas B.', uploaded: '3w ago', status: 'indexed', chunks: 16, indexed: '3w ago', folder: 'engineering' },
+      { id: 'd17', name: 'Security Incident Playbook.pdf', type: 'PDF', size: '1.4 MB', owner: 'Sarah K.', uploaded: '1mo ago', status: 'indexed', chunks: 22, indexed: '1mo ago', folder: 'security' },
+      { id: 'd18', name: 'Board Resolution Template.docx', type: 'DOCX', size: '85 KB', owner: 'Legal team', uploaded: '1mo ago', status: 'indexed', chunks: 3, indexed: '1mo ago', folder: 'legal/contracts' },
+      { id: 'd19', name: 'Standup Notes Week 12.md', type: 'MD', size: '12 KB', owner: 'Thomas B.', uploaded: '1mo ago', status: 'indexed', chunks: 4, indexed: '1mo ago', folder: 'engineering/standups' },
+      { id: 'd20', name: 'Standup Notes Week 11.md', type: 'MD', size: '14 KB', owner: 'Thomas B.', uploaded: '1mo ago', status: 'indexed', chunks: 4, indexed: '1mo ago', folder: 'engineering/standups' },
+      { id: 'd21', name: 'Annual Budget 2025.xlsx', type: 'CSV', size: '420 KB', owner: 'James M.', uploaded: '1mo ago', status: 'indexed', chunks: 12, indexed: '1mo ago', folder: 'finance' },
+      { id: 'd22', name: 'Outdated Marketing Brief.pdf', type: 'PDF', size: '180 KB', owner: 'Sarah K.', uploaded: '2mo ago', status: 'indexed', chunks: 5, indexed: '2mo ago', folder: 'trash' },
+      { id: 'd23', name: 'Graph Search Technical RFC.md', type: 'MD', size: '68 KB', owner: 'James M.', uploaded: '2mo ago', status: 'indexed', chunks: 20, indexed: '2mo ago', folder: 'engineering' },
+      { id: 'd24', name: 'Employee Handbook 2025.pdf', type: 'PDF', size: '3.1 MB', owner: 'Legal team', uploaded: '2mo ago', status: 'indexed', chunks: 42, indexed: '2mo ago', folder: 'legal' }
+    ];
+
+    var currentFolder = 'root';
+    var currentView = 'grid';
+    var ctxTarget = null;
+    var folderCtxTarget = null;
+    var moveTarget = null;
+    var deleteTarget = null;
+
+    // ── Navigation ────────────────────────────────────────────────
+    function getBreadcrumbPath(folderId) {
+      var path = [];
+      var f = folderId;
+      while (f) { path.unshift(f); f = folders[f] ? folders[f].parent : null; }
+      return path;
+    }
+
+    function renderBreadcrumb() {
+      var bc = document.getElementById('breadcrumb');
+      var path = getBreadcrumbPath(currentFolder);
+      var html = '';
+      path.forEach(function(f, i) {
+        if (i > 0) html += '<span class="breadcrumb-sep"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 2l4 3-4 3z"/></svg></span>';
+        var isCurrent = i === path.length - 1;
+        html += '<span class="breadcrumb-item' + (isCurrent ? ' current' : '') + '"' + (!isCurrent ? ' onclick="navigateFolder(\'' + f + '\')"' : '') + '>' + folders[f].name + '</span>';
+      });
+      bc.innerHTML = html;
+    }
+
+    function getDocsInFolder(folderId) {
+      if (folderId === 'root') return documents.filter(function(d) { return d.folder !== 'trash'; });
+      return documents.filter(function(d) { return d.folder === folderId; });
+    }
+
+    function navigateFolder(folderId) {
+      currentFolder = folderId;
+      // Update tree active state
+      document.querySelectorAll('.tree-item').forEach(function(el) { el.classList.remove('active'); });
+      var target = document.querySelector('.tree-item[data-folder="' + folderId + '"]');
+      if (target) target.classList.add('active');
+      renderBreadcrumb();
+      renderDocs();
+    }
+
+    function toggleFolder(el) {
+      var chevron = el.querySelector('.tree-chevron');
+      var children = el.nextElementSibling;
+      if (children && children.classList.contains('tree-children')) {
+        chevron.classList.toggle('expanded');
+        children.classList.toggle('expanded');
+      }
+    }
+
+    function collapseAllFolders() {
+      document.querySelectorAll('.tree-chevron.expanded').forEach(function(el) { el.classList.remove('expanded'); });
+      document.querySelectorAll('.tree-children.expanded').forEach(function(el) { el.classList.remove('expanded'); });
+    }
+
+    // ── Render ────────────────────────────────────────────────────
+    function fileIcon(isFolder) {
+      if (isFolder) return '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h5l2 2h5a1 1 0 011 1v6a1 1 0 01-1 1H2a1 1 0 01-1-1V5a1 1 0 011-1z"/></svg>';
+      return '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l4 4v8a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"/><path d="M10 2v4h4"/></svg>';
+    }
+
+    function statusBadge(status) {
+      var labels = { indexed: 'Indexed', processing: 'Processing', pending: 'Pending', failed: 'Failed' };
+      return '<span class="status-badge status-' + status + '">' + labels[status] + '</span>';
+    }
+
+    function renderDocs() {
+      var docs = getDocsInFolder(currentFolder);
+      var grid = document.getElementById('doc-grid');
+      var list = document.getElementById('doc-list');
+      var empty = document.getElementById('folder-empty');
+      var hasContent = docs.length > 0;
+
+      empty.style.display = hasContent ? 'none' : 'flex';
+      grid.style.display = hasContent && currentView === 'grid' ? 'grid' : 'none';
+      list.style.display = hasContent && currentView === 'list' ? 'block' : 'none';
+
+      if (!hasContent) return;
+
+      if (currentView === 'grid') {
+        var html = '';
+        docs.forEach(function(doc) {
+          html += '<div class="doc-card" data-id="' + doc.id + '" draggable="true" onclick="openDoc(\'' + doc.id + '\')" oncontextmenu="docContextMenu(event, \'' + doc.id + '\')" ondragstart="docDragStart(event, \'' + doc.id + '\')" ondragend="docDragEnd(event)">';
+          html += '<div class="doc-card-icon file">' + fileIcon(false) + '</div>';
+          html += '<div class="doc-card-info"><div class="doc-card-name">' + doc.name + '</div><div class="doc-card-meta">' + doc.type + ' \u00b7 ' + doc.size + '</div></div>';
+          html += '<div class="doc-card-status">' + statusBadge(doc.status) + '</div>';
+          html += '</div>';
+        });
+        grid.innerHTML = html;
+      } else {
+        var html = '<div class="doc-table-wrap"><table class="doc-table"><thead><tr><th>Document</th><th>Owner</th><th>Uploaded</th><th>Status</th><th>Chunks</th><th></th></tr></thead><tbody>';
+        docs.forEach(function(doc) {
+          html += '<tr data-id="' + doc.id + '" draggable="true" onclick="openDoc(\'' + doc.id + '\')" oncontextmenu="docContextMenu(event, \'' + doc.id + '\')" ondragstart="docDragStart(event, \'' + doc.id + '\')" ondragend="docDragEnd(event)">';
+          html += '<td><div class="doc-name-cell"><div class="doc-icon-sm file">' + fileIcon(false) + '</div><div><div class="doc-name-text">' + doc.name + '</div><div class="doc-type">' + doc.type + ' \u00b7 ' + doc.size + '</div></div></div></td>';
+          html += '<td>' + doc.owner + '</td>';
+          html += '<td>' + doc.uploaded + '</td>';
+          html += '<td>' + statusBadge(doc.status) + '</td>';
+          html += '<td style="font-family:var(--font-mono);font-size:var(--text-xs)">' + (doc.chunks || '\u2014') + '</td>';
+          html += '<td><button class="action-menu-btn" onclick="event.stopPropagation();docContextMenu(event, \'' + doc.id + '\')"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="3" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="8" cy="13" r="1.5"/></svg></button></td>';
+          html += '</tr>';
+        });
+        html += '</tbody></table></div>';
+        list.innerHTML = html;
+      }
+    }
+
+    function setView(view) {
+      currentView = view;
+      document.getElementById('view-grid-btn').classList.toggle('active', view === 'grid');
+      document.getElementById('view-list-btn').classList.toggle('active', view === 'list');
+      renderDocs();
+    }
+
+    // ── Document actions ──────────────────────────────────────────
+    function openDoc(id) { window.location = 'search.html'; }
+
+    // ── Context menu (documents) ──────────────────────────────────
+    function docContextMenu(e, id) {
+      e.preventDefault(); e.stopPropagation();
+      ctxTarget = id;
+      var menu = document.getElementById('context-menu');
+      var doc = documents.find(function(d) { return d.id === id; });
+      document.getElementById('ctx-download').style.display = doc ? '' : 'none';
+      document.getElementById('ctx-metadata').style.display = doc ? '' : 'none';
+      showContextMenu(menu, e.clientX, e.clientY);
+    }
+
+    function ctxAction(action) {
+      closeContextMenus();
+      if (!ctxTarget) return;
+      var doc = documents.find(function(d) { return d.id === ctxTarget; });
+      if (!doc) return;
+      switch (action) {
+        case 'open': openDoc(ctxTarget); break;
+        case 'rename': startRename(ctxTarget); break;
+        case 'move': openMoveModal(ctxTarget); break;
+        case 'metadata': break;
+        case 'download': showToast('Downloading ' + doc.name); break;
+        case 'delete': openDeleteModal('doc', ctxTarget); break;
+      }
+    }
+
+    // ── Context menu (folders) ────────────────────────────────────
+    function folderContextMenu(e, folderId) {
+      e.preventDefault(); e.stopPropagation();
+      folderCtxTarget = folderId;
+      var menu = document.getElementById('folder-ctx-menu');
+      showContextMenu(menu, e.clientX, e.clientY);
+    }
+
+    function folderCtxAction(action) {
+      closeContextMenus();
+      if (!folderCtxTarget) return;
+      switch (action) {
+        case 'open': navigateFolder(folderCtxTarget); break;
+        case 'rename': startFolderRename(folderCtxTarget); break;
+        case 'new-subfolder': openNewFolderModal(folderCtxTarget); break;
+        case 'delete': openDeleteModal('folder', folderCtxTarget); break;
+      }
+    }
+
+    function showContextMenu(menu, x, y) {
+      closeContextMenus();
+      menu.style.left = Math.min(x, window.innerWidth - 200) + 'px';
+      menu.style.top = Math.min(y, window.innerHeight - 250) + 'px';
+      menu.classList.add('open');
+    }
+
+    function closeContextMenus() {
+      document.querySelectorAll('.context-menu.open').forEach(function(m) { m.classList.remove('open'); });
+    }
+
+    // ── Rename ────────────────────────────────────────────────────
+    function startRename(docId) {
+      var doc = documents.find(function(d) { return d.id === docId; });
+      if (!doc) return;
+      var card = document.querySelector('[data-id="' + docId + '"]');
+      if (!card) return;
+      var nameEl = card.querySelector('.doc-card-name, .doc-name-text');
+      if (!nameEl) return;
+      var oldName = doc.name;
+      var input = document.createElement('input');
+      input.className = 'rename-input';
+      input.value = oldName;
+      nameEl.innerHTML = '';
+      nameEl.appendChild(input);
+      input.focus();
+      input.select();
+      function finish() {
+        var newName = input.value.trim();
+        if (newName && newName !== oldName) { doc.name = newName; showToast('Renamed to ' + newName); }
+        renderDocs();
+      }
+      input.addEventListener('blur', finish);
+      input.addEventListener('keydown', function(e) { if (e.key === 'Enter') input.blur(); if (e.key === 'Escape') { input.value = oldName; input.blur(); } });
+    }
+
+    function startFolderRename(folderId) {
+      var folder = folders[folderId];
+      if (!folder) return;
+      var treeItem = document.querySelector('.tree-item[data-folder="' + folderId + '"]');
+      if (!treeItem) return;
+      var labelEl = treeItem.querySelector('.tree-label');
+      var oldName = folder.name;
+      var input = document.createElement('input');
+      input.className = 'rename-input';
+      input.value = oldName;
+      input.style.width = '120px';
+      labelEl.innerHTML = '';
+      labelEl.appendChild(input);
+      input.focus();
+      input.select();
+      function finish() {
+        var newName = input.value.trim();
+        if (newName && newName !== oldName) { folder.name = newName; showToast('Folder renamed to ' + newName); }
+        renderTreeLabels();
+        renderBreadcrumb();
+      }
+      input.addEventListener('blur', finish);
+      input.addEventListener('keydown', function(e) { if (e.key === 'Enter') input.blur(); if (e.key === 'Escape') { input.value = oldName; input.blur(); } });
+    }
+
+    function renderTreeLabels() {
+      document.querySelectorAll('.tree-item[data-folder]').forEach(function(el) {
+        var id = el.getAttribute('data-folder');
+        var label = el.querySelector('.tree-label');
+        if (label && folders[id]) label.textContent = folders[id].name;
+      });
+    }
+
+    // ── Drag and drop ─────────────────────────────────────────────
+    var dragDocId = null;
+
+    function docDragStart(e, docId) {
+      dragDocId = docId;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', docId);
+      var el = e.target.closest('[data-id]');
+      if (el) el.classList.add('dragging');
+    }
+
+    function docDragEnd(e) {
+      dragDocId = null;
+      document.querySelectorAll('.dragging').forEach(function(el) { el.classList.remove('dragging'); });
+      document.querySelectorAll('.drop-target').forEach(function(el) { el.classList.remove('drop-target'); });
+    }
+
+    function treeDragOver(e, el) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      el.classList.add('drop-target');
+    }
+
+    function treeDragLeave(el) {
+      el.classList.remove('drop-target');
+    }
+
+    function treeDrop(e, folderId) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drop-target');
+      var docId = e.dataTransfer.getData('text/plain') || dragDocId;
+      if (!docId) return;
+      var doc = documents.find(function(d) { return d.id === docId; });
+      if (!doc || doc.folder === folderId) return;
+      doc.folder = folderId;
+      renderDocs();
+      updateFolderCounts();
+      showToast('Moved to ' + folders[folderId].name);
+    }
+
+    function updateFolderCounts() {
+      var counts = {};
+      documents.forEach(function(d) {
+        if (d.folder === 'trash') return;
+        // Count for the folder itself
+        counts[d.folder] = (counts[d.folder] || 0) + 1;
+        // Count for all parent folders
+        var f = d.folder;
+        while (folders[f] && folders[f].parent) {
+          f = folders[f].parent;
+          counts[f] = (counts[f] || 0) + 1;
+        }
+      });
+      counts['root'] = documents.filter(function(d) { return d.folder !== 'trash'; }).length;
+      counts['trash'] = documents.filter(function(d) { return d.folder === 'trash'; }).length;
+      document.querySelectorAll('.tree-item[data-folder]').forEach(function(el) {
+        var id = el.getAttribute('data-folder');
+        var countEl = el.querySelector('.tree-count');
+        if (countEl && counts[id] !== undefined) countEl.textContent = counts[id];
+      });
+      var footer = document.querySelector('.folder-panel-footer');
+      if (footer) footer.innerHTML = '<span>' + counts['root'] + ' documents</span><span>' + (Object.keys(folders).length - 2) + ' folders</span>';
+    }
+
+    // ── New folder ────────────────────────────────────────────────
+    var newFolderParent = null;
+
+    function openNewFolderModal(parent) {
+      newFolderParent = parent || currentFolder;
+      document.getElementById('new-folder-modal').classList.add('open');
+      var input = document.getElementById('new-folder-name');
+      input.value = '';
+      setTimeout(function() { input.focus(); }, 100);
+    }
+
+    function closeNewFolderModal() {
+      document.getElementById('new-folder-modal').classList.remove('open');
+    }
+
+    function createFolder() {
+      var name = document.getElementById('new-folder-name').value.trim();
+      if (!name) return;
+      var slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      var parentId = newFolderParent || 'root';
+      var id = parentId === 'root' ? slug : parentId + '/' + slug;
+      if (folders[id]) { showToast('Folder already exists'); return; }
+      folders[id] = { name: name, parent: parentId };
+      addFolderToTree(id, parentId);
+      updateFolderCounts();
+      closeNewFolderModal();
+      showToast('Folder "' + name + '" created');
+    }
+
+    function addFolderToTree(folderId, parentId) {
+      var parentItem = document.querySelector('.tree-item[data-folder="' + parentId + '"]');
+      if (!parentItem) return;
+      var parentContainer = parentItem.parentElement;
+      var childrenContainer = parentContainer.querySelector('.tree-children');
+      if (!childrenContainer) {
+        childrenContainer = document.createElement('div');
+        childrenContainer.className = 'tree-children';
+        parentContainer.appendChild(childrenContainer);
+        var chevron = parentItem.querySelector('.tree-chevron');
+        if (chevron) chevron.classList.remove('hidden');
+      }
+      var depth = folderId.split('/').length - 1;
+      var indent = Math.min(depth, 3);
+      var indentPx = 20 + indent * 20;
+      var div = document.createElement('div');
+      div.innerHTML = '<div class="tree-item tree-indent" data-folder="' + folderId + '" style="padding-left:' + indentPx + 'px" onclick="navigateFolder(\'' + folderId + '\')" oncontextmenu="folderContextMenu(event, \'' + folderId + '\')" ondragover="treeDragOver(event, this)" ondrop="treeDrop(event, \'' + folderId + '\')" ondragleave="treeDragLeave(this)">' +
+        '<span class="tree-chevron hidden"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 2l4 3-4 3z"/></svg></span>' +
+        '<svg class="tree-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h5l2 2h5a1 1 0 011 1v6a1 1 0 01-1 1H2a1 1 0 01-1-1V5a1 1 0 011-1z"/></svg>' +
+        '<span class="tree-label">' + folders[folderId].name + '</span>' +
+        '<span class="tree-count">0</span></div>';
+      childrenContainer.appendChild(div.firstElementChild);
+      childrenContainer.classList.add('expanded');
+    }
+
+    // ── Move modal ────────────────────────────────────────────────
+    var moveDestFolder = null;
+
+    function openMoveModal(docId) {
+      moveTarget = docId;
+      moveDestFolder = null;
+      var list = document.getElementById('move-folder-list');
+      var html = '';
+      Object.keys(folders).forEach(function(fId) {
+        if (fId === 'trash') return;
+        var indent = (fId.split('/').length - 1) * 16;
+        var doc = documents.find(function(d) { return d.id === docId; });
+        var isCurrent = doc && doc.folder === fId;
+        html += '<button class="context-menu-item' + (isCurrent ? '' : '') + '" style="padding-left:' + (12 + indent) + 'px' + (isCurrent ? ';opacity:0.4;pointer-events:none' : '') + '" onclick="selectMoveDest(\'' + fId + '\')">';
+        html += '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;flex-shrink:0"><path d="M2 4h5l2 2h5a1 1 0 011 1v6a1 1 0 01-1 1H2a1 1 0 01-1-1V5a1 1 0 011-1z"/></svg>';
+        html += folders[fId].name;
+        if (isCurrent) html += ' <span style="font-size:var(--text-xs);color:var(--fg-muted)">(current)</span>';
+        html += '</button>';
+      });
+      list.innerHTML = html;
+      document.getElementById('move-modal').classList.add('open');
+    }
+
+    function closeMoveModal() { document.getElementById('move-modal').classList.remove('open'); }
+
+    function selectMoveDest(fId) {
+      moveDestFolder = fId;
+      document.querySelectorAll('#move-folder-list .context-menu-item').forEach(function(el) { el.style.outline = ''; });
+      event.currentTarget.style.outline = '1px solid var(--accent)';
+    }
+
+    function confirmMove() {
+      if (!moveTarget || !moveDestFolder) return;
+      var doc = documents.find(function(d) { return d.id === moveTarget; });
+      if (!doc) return;
+      doc.folder = moveDestFolder;
+      renderDocs();
+      updateFolderCounts();
+      closeMoveModal();
+      showToast('Moved to ' + folders[moveDestFolder].name);
+    }
+
+    // ── Delete ────────────────────────────────────────────────────
+    function openDeleteModal(type, id) {
+      deleteTarget = { type: type, id: id };
+      var title = document.getElementById('delete-modal-title');
+      var body = document.getElementById('delete-modal-body');
+      var confirm = document.getElementById('delete-modal-confirm');
+      if (type === 'doc') {
+        var doc = documents.find(function(d) { return d.id === id; });
+        title.textContent = 'Delete document';
+        body.innerHTML = 'Are you sure you want to delete <strong style="color:var(--fg)">' + (doc ? doc.name : '') + '</strong>? This will permanently remove the document, its indexed chunks, and all associated embeddings. This action cannot be undone.';
+        confirm.textContent = 'Delete document';
+      } else {
+        var folder = folders[id];
+        var docsInFolder = documents.filter(function(d) { return d.folder === id; });
+        title.textContent = 'Delete folder';
+        body.innerHTML = 'Are you sure you want to delete <strong style="color:var(--fg)">' + (folder ? folder.name : '') + '</strong>? ' + (docsInFolder.length > 0 ? 'This folder contains ' + docsInFolder.length + ' document(s) that will be moved to the root.' : 'This folder is empty.') + ' This action cannot be undone.';
+        confirm.textContent = 'Delete folder';
+      }
+      document.getElementById('delete-modal').classList.add('open');
+    }
+
+    function closeDeleteModal() { document.getElementById('delete-modal').classList.remove('open'); deleteTarget = null; }
+
+    function confirmDelete() {
+      if (!deleteTarget) return;
+      if (deleteTarget.type === 'doc') {
+        documents = documents.filter(function(d) { return d.id !== deleteTarget.id; });
+        showToast('Document deleted');
+      } else {
+        // Move docs out of folder first
+        documents.forEach(function(d) { if (d.folder === deleteTarget.id) d.folder = 'root'; });
+        delete folders[deleteTarget.id];
+        var treeItem = document.querySelector('.tree-item[data-folder="' + deleteTarget.id + '"]');
+        if (treeItem) {
+          var parent = treeItem.closest('.tree-children') || treeItem.parentElement;
+          treeItem.closest('div').remove();
+        }
+        if (currentFolder === deleteTarget.id) navigateFolder('root');
+        updateFolderCounts();
+        showToast('Folder deleted');
+      }
+      renderDocs();
+      closeDeleteModal();
+    }
+
+    // ── Toast ─────────────────────────────────────────────────────
+    function showToast(text) {
+      var toast = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = text;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(function() { toast.classList.remove('show'); }, 2500);
+    }
+
+    // ── Shell chrome ──────────────────────────────────────────────
+    function toggleUserDropdown() { document.getElementById('user-dropdown').classList.toggle('open'); }
+    function openCmdPalette() { document.getElementById('cmd-overlay').classList.add('open'); document.querySelector('.cmd-input').focus(); }
+    function closeCmdPalette() { document.getElementById('cmd-overlay').classList.remove('open'); }
+    function showFilters() { var fb = document.getElementById('filters-bar'); fb.style.display = fb.style.display === 'none' ? 'flex' : 'none'; }
+    function openUploadModal() { document.getElementById('upload-modal').classList.add('open'); document.getElementById('upload-queue').style.display = 'flex'; }
+    function closeUploadModal() { document.getElementById('upload-modal').classList.remove('open'); }
+
+    document.addEventListener('keydown', function(e) {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); openCmdPalette(); }
+      if (e.key === 'Escape') {
+        closeCmdPalette(); closeContextMenus(); closeNewFolderModal(); closeMoveModal(); closeDeleteModal(); closeUploadModal();
+        document.getElementById('user-dropdown').classList.remove('open');
+      }
+    });
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.user-menu') && !e.target.closest('.user-dropdown')) document.getElementById('user-dropdown').classList.remove('open');
+      if (!e.target.closest('.context-menu')) closeContextMenus();
+    });
+
+    // ── Init ──────────────────────────────────────────────────────
+    renderBreadcrumb();
+    renderDocs();
+    updateFolderCounts();
+  </script>
+</body>
+</html>

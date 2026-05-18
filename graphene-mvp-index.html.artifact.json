@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "kind": "html",
+  "title": "Graphene — Index Launcher",
+  "entry": "graphene-mvp-index.html",
+  "renderer": "html",
+  "status": "complete",
+  "exports": [
+    "html",
+    "pdf",
+    "zip"
+  ],
+  "createdAt": "2026-05-17T22:43:23.226Z",
+  "updatedAt": "2026-05-17T22:43:23.250Z",
+  "metadata": {
+    "identifier": "graphene-mvp-index",
+    "artifactType": "text/html",
+    "inferred": false
+  }
+}

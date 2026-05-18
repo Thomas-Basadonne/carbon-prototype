@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Create workspace — Graphene</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .auth-container { width: 100%; max-width: 380px; padding: var(--space-8); }
+    .auth-logo {
+      display: flex; align-items: center; gap: var(--space-3);
+      margin-bottom: var(--space-10);
+    }
+    .auth-logo span {
+      font-size: var(--text-xl); font-weight: 600;
+      letter-spacing: var(--tracking-tight); color: var(--fg);
+    }
+    .auth-title {
+      font-size: var(--text-2xl); font-weight: 600;
+      letter-spacing: var(--tracking-tight); color: var(--fg);
+      margin-bottom: var(--space-2);
+    }
+    .auth-subtitle {
+      font-size: var(--text-sm); color: var(--fg-muted);
+      margin-bottom: var(--space-8);
+    }
+    .auth-form { display: flex; flex-direction: column; gap: var(--space-5); }
+    .auth-form .btn-primary { width: 100%; height: 40px; }
+    .auth-links {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: var(--space-4);
+    }
+    .auth-links a {
+      font-size: var(--text-sm); color: var(--fg-muted);
+      transition: color var(--duration-fast) var(--ease-out);
+    }
+    .auth-links a:hover { color: var(--fg); text-decoration: none; }
+    .auth-terms {
+      font-size: var(--text-xs); color: var(--fg-muted);
+      margin-top: var(--space-4); line-height: var(--leading-relaxed);
+    }
+    .auth-terms a { color: var(--fg-secondary); }
+    .password-strength {
+      display: flex; gap: var(--space-1); margin-top: var(--space-1);
+    }
+    .password-strength .bar {
+      height: 3px; flex: 1; border-radius: 2px;
+      background: var(--border); transition: background var(--duration-fast);
+    }
+    .password-strength.weak .bar:nth-child(1) { background: var(--danger); }
+    .password-strength.fair .bar:nth-child(1),
+    .password-strength.fair .bar:nth-child(2) { background: var(--warning); }
+    .password-strength.strong .bar:nth-child(1),
+    .password-strength.strong .bar:nth-child(2),
+    .password-strength.strong .bar:nth-child(3) { background: var(--success); }
+    .password-strength.very-strong .bar { background: var(--success); }
+    .btn-primary .spinner { display: none; border-color: oklch(98% 0.002 300 / 0.3); border-top-color: var(--fg-on-accent); }
+    .auth-loading .btn-primary .spinner { display: inline-block; }
+    .auth-loading .btn-primary { pointer-events: none; opacity: 0.7; }
+  </style>
+</head>
+<body>
+  <div class="auth-container">
+    <div class="auth-logo">
+      <img src="graphene-logo.svg" width="42" height="28" alt="Graphene">
+      <span>Graphene</span>
+    </div>
+
+    <h1 class="auth-title">Create your workspace</h1>
+    <p class="auth-subtitle">Use your team documents as searchable intelligence</p>
+
+    <form class="auth-form" id="register-form" onsubmit="return handleRegister(event)">
+      <div class="input-wrap">
+        <label for="name">Full name</label>
+        <input class="input" type="text" id="name" name="name" placeholder="Jane Doe" autocomplete="name" required />
+      </div>
+
+      <div class="input-wrap">
+        <label for="email">Work email</label>
+        <input class="input" type="email" id="email" name="email" placeholder="you@company.com" autocomplete="email" required />
+      </div>
+
+      <div class="input-wrap">
+        <label for="workspace">Workspace name</label>
+        <input class="input" type="text" id="workspace" name="workspace" placeholder="Acme Corp" required />
+      </div>
+
+      <div class="input-wrap">
+        <label for="password">Password</label>
+        <input class="input" type="password" id="password" name="password" placeholder="Min. 8 characters" autocomplete="new-password" required minlength="8" oninput="checkPasswordStrength(this.value)" />
+        <div class="password-strength" id="pw-strength">
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg" id="register-btn">
+        <span class="spinner"></span>
+        <span class="btn-label">Create workspace</span>
+      </button>
+    </form>
+
+    <p class="auth-terms">
+      By creating an account you agree to the <a href="#">Terms of Service</a>
+      and <a href="#">Privacy Policy</a>.
+    </p>
+
+    <div class="auth-links">
+      <span></span>
+      <a href="login.html">Already have an account? Sign in</a>
+    </div>
+  </div>
+
+  <script>
+    function checkPasswordStrength(pw) {
+      var el = document.getElementById('pw-strength');
+      el.className = 'password-strength';
+      if (pw.length >= 10 && /[A-Z]/.test(pw) && /[0-9]/.test(pw) && /[^A-Za-z0-9]/.test(pw)) el.classList.add('very-strong');
+      else if (pw.length >= 8 && /[A-Z]/.test(pw) && /[0-9]/.test(pw)) el.classList.add('strong');
+      else if (pw.length >= 6) el.classList.add('fair');
+      else if (pw.length >= 1) el.classList.add('weak');
+    }
+    function handleRegister(e) {
+      e.preventDefault();
+      var btn = document.getElementById('register-btn');
+      btn.classList.add('loading');
+      btn.querySelector('.btn-label').textContent = 'Creating workspace…';
+      setTimeout(function() { window.location.href = 'dashboard.html'; }, 1500);
+      return false;
+    }
+  </script>
+</body>
+</html>

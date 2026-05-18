@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Graphene — AI Knowledge Workspace</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <style>
+    body { background: var(--bg); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: var(--space-8); }
+    .launcher { max-width: 640px; width: 100%; }
+    .launcher-header { text-align: center; margin-bottom: var(--space-10); }
+    .logo-mark { display: inline-flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+    .logo-mark svg { flex-shrink: 0; }
+    .logo-mark .wordmark { font-size: var(--text-2xl); font-weight: 600; letter-spacing: var(--tracking-tight); color: var(--fg); }
+    .launcher-header p { font-size: var(--text-base); color: var(--fg-muted); max-width: 400px; margin: 0 auto; }
+    .launcher-header .subtitle { font-size: var(--text-sm); color: var(--fg-muted); margin-top: var(--space-2); }
+
+    .screen-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+    .screen-card {
+      display: flex; align-items: center; gap: var(--space-4);
+      padding: var(--space-4) var(--space-5);
+      background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-lg);
+      text-decoration: none; color: var(--fg);
+      transition: all var(--duration-fast) var(--ease-out);
+    }
+    .screen-card:hover { border-color: var(--border-strong); background: var(--surface-hover); text-decoration: none; }
+    .screen-icon {
+      width: 40px; height: 40px; border-radius: var(--radius-md);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .screen-icon svg { width: 20px; height: 20px; }
+    .screen-info { min-width: 0; }
+    .screen-name { font-size: var(--text-base); font-weight: 600; letter-spacing: var(--tracking-tight); }
+    .screen-desc { font-size: var(--text-xs); color: var(--fg-muted); margin-top: 2px; }
+
+    .launcher-footer { text-align: center; margin-top: var(--space-8); padding-top: var(--space-6); border-top: 1px solid var(--border); }
+    .launcher-footer p { font-size: var(--text-xs); color: var(--fg-muted); }
+    .start-link {
+      display: inline-flex; align-items: center; gap: var(--space-2);
+      margin-top: var(--space-4); padding: var(--space-3) var(--space-6);
+      background: var(--accent); color: var(--fg-on-accent); border-radius: var(--radius-lg);
+      font-size: var(--text-sm); font-weight: 500; text-decoration: none;
+      transition: background var(--duration-fast) var(--ease-out);
+    }
+    .start-link:hover { background: var(--accent-hover); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="launcher">
+    <div class="launcher-header">
+      <div class="logo-mark">
+        <img src="graphene-logo.svg" width="48" height="32" alt="Graphene">
+        <span class="wordmark">Graphene</span>
+      </div>
+      <p>AI-native knowledge workspace for teams. Upload documents, index knowledge, search semantically, and chat with an assistant grounded in your private data.</p>
+      <p class="subtitle">MVP UI Prototype &middot; Desktop-first &middot; Dark mode</p>
+    </div>
+
+    <div class="screen-grid">
+      <a class="screen-card" href="login.html">
+        <div class="screen-icon" style="background:var(--surface);color:var(--fg-muted)">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 2.7-5 6-5s6 2 6 5"/></svg>
+        </div>
+        <div class="screen-info">
+          <div class="screen-name">Login</div>
+          <div class="screen-desc">Sign in to your workspace</div>
+        </div>
+      </a>
+      <a class="screen-card" href="register.html">
+        <div class="screen-icon" style="background:var(--surface);color:var(--fg-muted)">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M3 8h10"/></svg>
+        </div>
+        <div class="screen-info">
+          <div class="screen-name">Register</div>
+          <div class="screen-desc">Create a new workspace</div>
+        </div>
+      </a>
+      <a class="screen-card" href="dashboard.html">
+        <div class="screen-icon" style="background:var(--accent-subtle);color:var(--accent)">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="1.5" width="5" height="5" rx="1"/><rect x="9.5" y="1.5" width="5" height="5" rx="1"/><rect x="1.5" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/></svg>
+        </div>
+        <div class="screen-info">
+          <div class="screen-name">Dashboard</div>
+          <div class="screen-desc">Metrics, recent activity, quick actions</div>
+        </div>
+      </a>
+      <a class="screen-card" href="documents.html">
+        <div class="screen-icon" style="background:var(--success-subtle);color:var(--success)">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l4 4v8a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"/><path d="M10 2v4h4"/></svg>
+        </div>
+        <div class="screen-info">
+          <div class="screen-name">Documents</div>
+          <div class="screen-desc">Upload, manage, browse indexed docs</div>
+        </div>
+      </a>
+      <a class="screen-card" href="search.html">
+        <div class="screen-icon" style="background:var(--info-subtle);color:var(--info)">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+        </div>
+        <div class="screen-info">
+          <div class="screen-name">Search</div>
+          <div class="screen-desc">Semantic search across your knowledge</div>
+        </div>
+      </a>
+      <a class="screen-card" href="chat.html">
+        <div class="screen-icon" style="background:var(--warning-subtle);color:var(--warning)">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12a1 1 0 011 1v7a1 1 0 01-1 1H5l-3 3V4a1 1 0 011-1z"/></svg>
+        </div>
+        <div class="screen-info">
+          <div class="screen-name">Chat</div>
+          <div class="screen-desc">AI conversations grounded in docs</div>
+        </div>
+      </a>
+      <a class="screen-card" href="profile.html">
+        <div class="screen-icon" style="background:var(--surface);color:var(--fg-muted)">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 2.7-5 6-5s6 2 6 5"/></svg>
+        </div>
+        <div class="screen-info">
+          <div class="screen-name">Profile</div>
+          <div class="screen-desc">Account settings and preferences</div>
+        </div>
+      </a>
+      <a class="screen-card" href="admin.html">
+        <div class="screen-icon" style="background:var(--danger-subtle);color:var(--danger)">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.05 3.05l1.41 1.41M11.54 11.54l1.41 1.41M3.05 12.95l1.41-1.41M11.54 4.46l1.41-1.41"/></svg>
+        </div>
+        <div class="screen-info">
+          <div class="screen-name">Admin</div>
+          <div class="screen-desc">Users, system, and danger zone</div>
+        </div>
+      </a>
+    </div>
+
+    <div class="launcher-footer">
+      <p>Graphene MVP Prototype &middot; 8 screens &middot; Dark mode &middot; Warm palette with muted violet accent</p>
+      <a class="start-link" href="login.html">
+        Start with Login
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8h12M9 3l5 5-5 5"/></svg>
+      </a>
+    </div>
+  </div>
+</body>
+</html>
